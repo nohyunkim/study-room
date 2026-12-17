@@ -1,9 +1,14 @@
+import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { RoomPreview } from '@/design/RoomPreview'
+
+// 화면 라우팅은 #5에서 붙인다. 그 전까지는 디자인 시스템 미리보기를 보여준다.
 function App() {
   return (
-    <main className="app">
-      <h1>StudyRoom</h1>
-      <p>같이 공부하는 온라인 스터디룸</p>
-    </main>
+    <TooltipProvider>
+      <RoomPreview />
+      <Toaster position="top-center" />
+    </TooltipProvider>
   )
 }
 
