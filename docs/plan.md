@@ -1,0 +1,272 @@
+# StudyRoom 개발 계획
+
+같이 공부하는 온라인 스터디룸 웹서비스.
+
+- **프론트엔드**: React + TypeScript + Vite → Cloudflare Pages
+- **백엔드**: Supabase (Auth, Postgres, Realtime, Edge Functions)
+- **AI**: Gemini 무료 키. 제공사와 모델은 `supabase/functions/_shared/ai.ts` 한 파일과 환경변수로만 다룬다.
+- **원칙**: 모든 서비스를 무료 티어 안에서 운영한다.
+
+---
+
+## 1. 핵심 기능
+
+| # | 기능 | 요점 |
+|---|------|------|
+| ① | 로그인 · 방 생성 · 초대 코드 입장 | 이메일+비밀번호 로그인. 방장(owner)과 멤버(member) 권한 |
+| ② | 실시간 참여자 상태 · 공유 집중 타이머 | 상태는 Realtime Presence로 전달. 타이머는 시작 시각을 기준으로 각 클라이언트가 계산하고, 상태가 바뀔 때만 전송 |
+| ③ | 학습 기록 · AI 퀴즈 | 학습 기록을 저장하고, 그 기록으로 Edge Function이 퀴즈 생성. 사용자별 하루 호출 수 제한 |
+
+---
+
+## 2. 폴더 구조
+
+```
+study-room/
+├─ CLAUDE.md                  # 작업 규칙
+├─ .env.example               # 환경변수 목록 (값은 비움)
+├─ .gitignore                 # .env, .env.* 제외 (.env.example만 허용)
+├─ index.html
+├─ vite.config.ts
+├─ public/
+│  └─ _redirects              # Cloudflare Pages SPA 폴백: /* /index.html 200
+├─ docs/
+│  ├─ plan.md                 # 이 문서
+│  └─ devlog.md               # 이슈별 개발 기록
+├─ src/
+│  ├─ main.tsx
+│  ├─ App.tsx                 # 라우터
+│  ├─ lib/
+│  │  ├─ supabase.ts          # createClient (anon key만 사용)
+│  │  └─ env.ts               # VITE_ 환경변수 읽기·검증
+│  ├─ types/
+│  │  └─ database.ts          # supabase gen types 결과물
+│  ├─ components/             # 공용 UI (Button, Modal 등)
+│  ├─ pages/                  # LoginPage, LobbyPage, RoomPage, LogsPage
+│  └─ features/
+│     ├─ auth/                # useSession, 로그인 폼
+│     ├─ rooms/               # 방 생성, 초대 코드 입장, 멤버 목록
+│     ├─ presence/            # usePresence (Realtime Presence)
+│     ├─ timer/
+│     │  ├─ timerMath.ts      # 남은 시간 계산 (순수 함수)
+│     │  ├─ timerMath.test.ts
+│     │  └─ useRoomTimer.ts   # 구독 + RPC 호출
+│     ├─ study-logs/          # 기록 작성·목록
+│     └─ quiz/                # 퀴즈 요청·표시
+└─ supabase/
+   ├─ config.toml
+   ├─ migrations/             # 스키마, RLS, RPC를 SQL로 관리
+   ├─ tests/                  # pgTAP: RLS·쿼터 핵심 테스트
+   └─ functions/
+      ├─ _shared/
+      │  ├─ ai.ts             # ★ AI 제공사·모델 분리 지점 (이 파일만 제공사를 안다)
+      │  ├─ quizSchema.ts     # AI 응답 검증
+      │  └─ cors.ts
+      └─ generate-quiz/
+         └─ index.ts
+```
+
+### 환경변수
+
+| 위치 | 이름 | 설명 |
+|------|------|------|
+| 프론트 (`.env`, Cloudflare Pages 설정) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | 공개해도 되는 값만. RLS가 보안을 담당 |
+| Edge Function (`supabase secrets set`) | `AI_PROVIDER` (예: `gemini`), `AI_MODEL`, `AI_API_KEY`, `AI_DAILY_LIMIT` (기본 5) | 서버에서만 사용. **`VITE_` 접두사를 절대 붙이지 않음** |
+| Edge Function (자동 주입) | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | service role 키는 함수 안에서만 사용 |
+
+`_shared/ai.ts`는 `generateQuiz(prompt): Promise<string>` 인터페이스 하나만 밖에 내보낸다. 안에서 `AI_PROVIDER` 값에 따라 어댑터를 고르고 `AI_MODEL`을 쓴다. 제공사를 바꿀 때는 이 파일과 환경변수만 수정한다.
+
+---
+
+## 3. DB 테이블
+
+모든 테이블은 `public` 스키마에 두고 RLS를 켠다.
+
+### profiles
+| 컬럼 | 타입 | 비고 |
+|------|------|------|
+| id | uuid PK | `auth.users.id` 참조, on delete cascade |
+| nickname | text not null | 2~20자 |
+| created_at | timestamptz | default now() |
+
+가입할 때 `auth.users` insert 트리거로 자동 생성한다.
+
+### rooms
+| 컬럼 | 타입 | 비고 |
+|------|------|------|
+| id | uuid PK | gen_random_uuid() |
+| name | text not null | 1~40자 |
+| owner_id | uuid not null | profiles.id |
+| invite_code | text unique not null | 영문·숫자 8자리, 헷갈리는 문자(0/O, 1/I) 제외 |
+| max_members | int | default 8 |
+| created_at | timestamptz | |
+
+### room_members
+| 컬럼 | 타입 | 비고 |
+|------|------|------|
+| room_id | uuid | rooms.id, on delete cascade |
+| user_id | uuid | profiles.id, on delete cascade |
+| role | text | check in ('owner','member') |
+| joined_at | timestamptz | |
+| | | PK (room_id, user_id) |
+
+### room_timers (방당 1행)
+| 컬럼 | 타입 | 비고 |
+|------|------|------|
+| room_id | uuid PK | rooms.id, on delete cascade |
+| status | text | check in ('idle','running','paused') |
+| phase | text | check in ('focus','break') |
+| duration_sec | int | 이번 페이즈의 총 길이 (예: 1500) |
+| started_at | timestamptz null | 마지막으로 시작하거나 재개한 시각 (**서버 now()**) |
+| elapsed_before_sec | int | 일시정지 전까지 흐른 시간 누계 |
+| updated_by | uuid | |
+| updated_at | timestamptz | |
+
+**타이머 계산 방식** (`timerMath.ts`)
+- running: `remaining = duration_sec - elapsed_before_sec - (serverNow - started_at)`
+- paused: `remaining = duration_sec - elapsed_before_sec`
+- `serverNow = Date.now() + offset`. 입장할 때 `server_now()` RPC를 한 번 불러 시계 오차를 보정한다.
+- 화면은 로컬 `requestAnimationFrame` 또는 1초 interval로만 갱신한다. **매초 전송은 하지 않는다.**
+- 0이 되면 각 클라이언트가 로컬에서 "완료"로 표시한다. 다음 페이즈 전환은 방장이 버튼을 눌러 상태를 바꿀 때만 전송한다.
+- 변경은 RPC(`timer_start`, `timer_pause`, `timer_reset`, `timer_set_phase`)로만 하고, 시각은 서버의 `now()`로 기록한다. 클라이언트는 Realtime `postgres_changes`로 행 변경을 받는다. 늦게 들어온 사람은 행을 한 번 select하면 된다.
+
+### study_logs
+| 컬럼 | 타입 | 비고 |
+|------|------|------|
+| id | uuid PK | |
+| user_id | uuid | profiles.id |
+| room_id | uuid null | 어느 방에서 공부했는지 (선택), on delete set null |
+| subject | text | 과목/주제 |
+| content | text | 공부한 내용, 최대 4000자 (AI 토큰 절약) |
+| duration_min | int | |
+| created_at | timestamptz | |
+
+### quizzes
+| 컬럼 | 타입 | 비고 |
+|------|------|------|
+| id | uuid PK | |
+| user_id | uuid | |
+| study_log_id | uuid | study_logs.id, on delete cascade |
+| questions | jsonb | `[{question, choices[4], answer_index, explanation}]` |
+| model | text | 생성에 쓴 모델명 (기록용) |
+| created_at | timestamptz | |
+
+### ai_usage
+| 컬럼 | 타입 | 비고 |
+|------|------|------|
+| user_id | uuid | |
+| usage_date | date | `(now() at time zone 'Asia/Seoul')::date`, 한국 시간 자정에 초기화 |
+| count | int | |
+| | | PK (user_id, usage_date) |
+
+### 참여자 상태 (DB 테이블 없음)
+집중 중·휴식 중·자리비움 같은 상태는 Realtime **Presence**의 payload(`{user_id, nickname, status}`)로만 주고받는다. DB 쓰기가 없어서 무료 티어 부담이 작다.
+
+---
+
+## 4. RLS 정책
+
+**공통 헬퍼** (`security definer`, `set search_path = ''`)
+- `is_room_member(room_id uuid) → boolean`
+- `is_room_owner(room_id uuid) → boolean`
+
+> room_members 정책 안에서 room_members를 다시 조회하면 무한 재귀가 생기므로 헬퍼 함수로 우회한다.
+
+| 테이블 | SELECT | INSERT | UPDATE | DELETE |
+|--------|--------|--------|--------|--------|
+| profiles | 본인, 또는 같은 방 멤버 | (트리거) | 본인 | ✗ |
+| rooms | `is_room_member(id)` | ✗ → RPC `create_room` | `is_room_owner(id)` (name, max_members만) | `is_room_owner(id)` |
+| room_members | `is_room_member(room_id)` | ✗ → RPC `join_room_by_code` | ✗ | 본인(나가기). 방장은 다른 멤버 강퇴만 가능 |
+| room_timers | `is_room_member(room_id)` | ✗ (create_room에서 생성) | ✗ → RPC (방장만) | ✗ (cascade) |
+| study_logs | 본인 | 본인 (`user_id = auth.uid()`) | 본인 | 본인 |
+| quizzes | 본인 | ✗ (Edge Function, service role) | ✗ | 본인 |
+| ai_usage | 본인 | ✗ | ✗ | ✗ |
+
+**RPC (security definer, 내부에서 `auth.uid()`와 권한 검사)**
+- `create_room(name)`: rooms, room_members(owner), room_timers를 한 트랜잭션에서 생성한다.
+- `join_room_by_code(code)`: 코드로 방을 찾고 정원을 확인한 뒤 member로 추가한다. 비멤버는 RLS 때문에 rooms를 볼 수 없어서 이 함수로만 입장한다.
+- `regenerate_invite_code(room_id)`: 방장만 실행할 수 있다.
+- `timer_*`: 방장만 실행할 수 있고, 시각은 `now()`로 기록한다.
+- `server_now()`: 시계 오차 보정용.
+- `consume_ai_quota(user_id, limit)` / `refund_ai_quota(user_id)`: **anon과 authenticated의 execute 권한을 revoke**하고 service role만 호출한다. `insert … on conflict do update set count = count + 1 where count < limit returning count`로 원자적으로 차감한다.
+
+**Realtime 채널 권한**
+- 채널 `room:{room_id}`는 **private 채널**로 만든다. `realtime.messages`에 RLS를 걸어 `is_room_member`인 사용자만 Presence에 참여할 수 있게 한다.
+- `postgres_changes`(room_timers)에는 테이블 RLS가 그대로 적용된다.
+
+---
+
+## 5. AI 퀴즈 흐름 (Edge Function `generate-quiz`)
+
+1. 요청 헤더의 JWT로 사용자를 확인한다 (`auth.getUser`).
+2. `consume_ai_quota`를 호출하고, 한도를 넘었으면 **429**를 반환한다.
+3. 사용자 JWT로 만든 클라이언트로 study_log를 조회한다. RLS 덕분에 남의 기록은 자동으로 막힌다.
+4. `_shared/ai.ts`의 `generateQuiz()`를 호출하고, 응답은 JSON 모드로 요청한다.
+5. `quizSchema.ts`로 검증한다. 실패하면 1회 재시도하고, 그래도 실패하면 `refund_ai_quota` 후 502를 반환한다.
+6. quizzes에 insert하고 결과를 반환한다.
+
+> Gemini 무료 티어의 분당·일일 한도는 수시로 바뀐다. 착수 전에 공식 문서에서 현재 값을 확인하고 `AI_DAILY_LIMIT`을 그보다 넉넉히 낮게 잡는다.
+
+---
+
+## 6. 무료 티어 체크리스트
+
+- **Supabase Free**: DB 용량, Realtime 동시 접속 수·메시지 수, Edge Function 호출 수에 한도가 있다. 1주일 동안 활동이 없으면 프로젝트가 일시정지되므로 데모 전에 확인한다.
+- **Supabase Auth 기본 SMTP**: 시간당 발송 수가 매우 적다. 개발 중에는 이메일 확인을 끄거나, 비밀번호 로그인 위주로 테스트한다.
+- **Cloudflare Pages Free**: 월 빌드 횟수 제한이 있으므로 main 푸시 때만 배포하고 PR은 프리뷰만 쓴다.
+- **Realtime 절약**: 타이머는 상태가 바뀔 때만 쓰고, Presence는 상태가 바뀔 때만 `track`한다. 방을 나가면 채널을 `removeChannel`로 정리한다.
+
+---
+
+## 7. 테스트 (핵심만)
+
+| 대상 | 도구 | 케이스 |
+|------|------|--------|
+| `timerMath.ts` | Vitest | running·paused·0 이하 클램프·시계 오차 적용 |
+| `quizSchema.ts` | Vitest (또는 deno test) | 정상 JSON, 필드 누락, 코드블록(```json)으로 감싼 응답 |
+| RLS·쿼터 | pgTAP (`supabase test db`) | 비멤버는 방을 조회할 수 없음, 멤버는 타이머를 수정할 수 없음, 하루 한도를 넘으면 차감 실패 |
+
+그 밖의 UI 테스트는 하지 않는다. 대신 이슈마다 브라우저 두 개로 수동 확인한다.
+
+---
+
+## 8. 4주 작업 순서
+
+이슈 번호는 GitHub Issue 번호와 맞춘다. 이슈 하나 = 커밋 1개 이상 + devlog 한 줄.
+
+### 1주차: 기반 (가볍게)
+- **#1** Vite + React + TS 초기화, ESLint/Prettier, `.gitignore`, `.env.example`
+- **#2** Supabase 프로젝트 연결, `supabase/` 초기화, `lib/supabase.ts`
+- **#3** profiles 테이블, 가입 트리거, RLS
+- **#4** 로그인·회원가입·로그아웃 화면, 세션 가드 라우팅
+- **#5** Cloudflare Pages 첫 배포 (`_redirects`, 환경변수 설정)
+
+> 목표: 배포된 URL에서 로그인까지 된다.
+
+### 2주차: 방과 실시간 참여자
+- **#6** rooms·room_members 테이블, 헬퍼 함수, RLS
+- **#7** `create_room`, `join_room_by_code`, `regenerate_invite_code` RPC
+- **#8** 로비 화면 (내 방 목록, 방 만들기, 코드로 입장)
+- **#9** 방 화면, 멤버 목록, 나가기·강퇴
+- **#10** private 채널 권한 설정, Presence로 참여자 상태 표시
+- **#11** pgTAP: 비멤버 조회 차단 테스트
+
+### 3주차: 공유 타이머와 학습 기록
+- **#12** room_timers 테이블, timer RPC, `server_now()`
+- **#13** `timerMath.ts`와 Vitest 테스트
+- **#14** `useRoomTimer` (postgres_changes 구독, 시계 오차 보정), 타이머 UI (방장만 조작)
+- **#15** 타이머와 Presence 연동 (집중 중이면 상태 자동 표시)
+- **#16** study_logs 테이블, RLS, 기록 작성·목록 화면
+
+### 4주차: AI 퀴즈와 마무리
+- **#17** quizzes·ai_usage 테이블, 쿼터 함수, pgTAP 쿼터 테스트
+- **#18** `_shared/ai.ts` (Gemini 어댑터), `quizSchema.ts`와 테스트
+- **#19** `generate-quiz` Edge Function 배포, secrets 설정
+- **#20** 퀴즈 화면 (생성, 풀기, 남은 횟수 표시, 429 처리)
+- **#21** 에러·로딩 상태 정리, 모바일 레이아웃 점검
+- **#22** README 작성 (전체를 한 번에), 최종 배포
+
+---
+
+## 9. 나중에 할 것 (이번 범위 밖)
+- 소셜 로그인, 방 채팅, 공부 시간 통계·랭킹, 퀴즈 오답 노트

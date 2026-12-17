@@ -1,0 +1,38 @@
+# StudyRoom 작업 규칙
+
+React + TypeScript + Vite + Supabase, Cloudflare Pages 배포. 전체 계획은 [docs/plan.md](docs/plan.md)를 따른다.
+
+## 보안 (반드시 지킴)
+- **비밀키는 절대 코드에 넣지 않는다.** API 키, service role 키, 토큰을 소스·테스트·문서·커밋 메시지 어디에도 쓰지 않는다.
+- 프론트에는 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`만 둔다. `AI_API_KEY`와 `SUPABASE_SERVICE_ROLE_KEY`는 `supabase secrets`에만 두고 Edge Function 안에서만 읽는다. 비밀값에 `VITE_` 접두사를 붙이지 않는다.
+- **`.env` 파일은 커밋하지 않는다.** `.env.example`에 키 이름만 적는다. 커밋 전에 `git status`로 `.env*` 파일이 스테이징되지 않았는지 확인한다.
+- 새 테이블은 만들 때 RLS를 켜고 정책도 같은 마이그레이션에 넣는다.
+
+## 작업 방식
+- **작업은 이슈 단위로 한다.** plan.md 8장의 이슈 번호를 따르고, 한 번에 이슈 하나만 진행한다.
+- **이슈가 끝날 때마다 커밋한다.** 커밋 메시지 형식: `[#번호] 한 줄 요약`
+- **이슈가 끝날 때마다 `docs/devlog.md`에 2~3줄을 추가한다.** 무엇을 했는지, 왜 그렇게 했는지, 겪은 문제를 적는다 (아래 형식 참고). devlog는 같은 커밋에 포함한다.
+- **이슈가 끝나면 변경한 내용을 3줄로 요약해서 보고한다.**
+- README는 모든 기능을 마친 뒤 마지막 이슈(#22)에서 한 번에 작성한다. 그 전에는 만들거나 고치지 않는다.
+
+### devlog 형식
+```
+## [#번호] 이슈 제목 (YYYY-MM-DD)
+- 무엇을: …
+- 왜: …
+- 겪은 문제: … (없으면 "없음")
+```
+
+## 설계 규칙
+- **무료 티어 안에서만** 만든다. 유료 기능이 필요해 보이면 구현하지 말고 먼저 묻는다.
+- **AI 제공사와 모델 이름**은 `supabase/functions/_shared/ai.ts`와 환경변수(`AI_PROVIDER`, `AI_MODEL`)에만 둔다. 다른 파일에서 제공사 SDK나 모델명을 직접 쓰지 않는다.
+- **타이머**는 서버가 기록한 `started_at`을 기준으로 클라이언트가 계산한다. 상태가 바뀔 때만 RPC로 쓰고, 매초 전송하지 않는다.
+- 참여자 상태는 Presence로만 주고받고 DB에 저장하지 않는다.
+- AI 호출은 Edge Function에서만 하고, 사용자별 하루 한도(`AI_DAILY_LIMIT`)를 서버에서 원자적으로 확인한다.
+- 스키마 변경은 `supabase/migrations/`의 SQL 파일로만 한다. 대시보드에서 직접 바꾸지 않는다.
+
+## 테스트
+- 핵심만 테스트한다: `timerMath`, `quizSchema` (Vitest), RLS·쿼터 (pgTAP). 나머지는 브라우저 두 개로 수동 확인한다.
+
+## 명령어
+(#1, #2 이슈에서 채움)
