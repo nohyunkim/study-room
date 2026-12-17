@@ -24,3 +24,8 @@
 - 무엇을: Supabase CLI로 Docker 위에 로컬 Supabase를 띄우고 `lib/supabase.ts`, DB 타입 생성 스크립트, 읽기 전용 Supabase MCP를 설정했다. 회원가입·로그인이 되는 것까지 확인했다.
 - 왜: 무료 플랜 활성 프로젝트 한도(계정당 2개)가 다른 프로젝트로 차 있어서, 개발은 로컬에서 하고 배포(#6)는 마지막으로 미뤘다. 스키마를 마이그레이션 파일로만 관리하면 나중에 클라우드로 그대로 옮길 수 있다.
 - 겪은 문제: `main`을 받아온 뒤 Windows 줄바꿈(CRLF) 때문에 Prettier 검사가 실패해서 `.gitattributes`로 전체 LF를 고정했다. Supabase가 anon key 대신 publishable key를 권장해서 환경변수 이름을 `VITE_SUPABASE_PUBLISHABLE_KEY`로 바꿨다.
+
+## [#4] profiles 테이블, 가입 트리거, RLS (2026-12-17)
+- 무엇을: 가입하면 트리거가 profiles 행을 만들고(닉네임이 없거나 짧으면 이메일 앞부분, 20자 초과는 자름), RLS로 본인 조회·본인 닉네임 수정만 허용했다.
+- 왜: 닉네임 오류로 가입 자체가 실패하면 안 돼서 트리거에서 값을 보정했다. 컬럼 단위 권한(`grant update (nickname)`)으로 id·created_at 변조도 막았다. 같은 방 멤버 조회는 방 테이블이 생기는 #7에서 정책을 넓힌다.
+- 겪은 문제: 없음. 계정 4개로 13개 경우(남의 프로필 조회·수정, 직접 insert/delete, 비로그인 조회 등)를 확인했고 Supabase advisor도 깨끗했다.
