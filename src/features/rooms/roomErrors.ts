@@ -12,7 +12,13 @@ const MESSAGES: Record<string, string> = {
   NOT_MEMBER: '이 방의 멤버가 아니에요.',
 }
 
-export function roomErrorMessage(error: { message?: string } | null | undefined) {
+export function roomErrorMessage(error: { message?: string; code?: string } | null | undefined) {
   if (error?.message && MESSAGES[error.message]) return MESSAGES[error.message]
+  // 테이블 제약 조건 위반 (방 설정을 직접 수정할 때)
+  if (error?.code === '23514') {
+    return error.message?.includes('정원')
+      ? '정원은 지금 인원보다 적게 줄일 수 없어요.'
+      : '방 이름은 1~40자, 정원은 2~8명으로 정해 주세요.'
+  }
   return '문제가 생겼어요. 잠시 후 다시 시도해 주세요.'
 }

@@ -13,11 +13,9 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { supabase } from '@/lib/supabase'
-import { cn } from '@/lib/utils'
 import { roomErrorMessage } from '../roomErrors'
+import { CapacityPicker } from './CapacityPicker'
 import { InviteCodeBox } from './InviteCodeBox'
-
-const CAPACITIES = [2, 3, 4, 5, 6, 7, 8] as const
 
 type Created = { id: string; name: string; inviteCode: string }
 
@@ -117,35 +115,11 @@ function CreateForm({ onCreated }: { onCreated: (room: Created) => void }) {
           />
         </div>
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[14px] font-semibold text-ink">정원</legend>
-          <div className="grid grid-cols-7 gap-1.5">
-            {CAPACITIES.map((n) => (
-              <label
-                key={n}
-                className={cn(
-                  'tabular grid h-10 cursor-pointer place-items-center rounded-lg border text-[15px] font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-wine-600',
-                  capacity === n
-                    ? 'border-wine-700 bg-wine-700 text-white'
-                    : 'border-line-strong bg-surface text-ink hover:bg-wine-50',
-                )}
-              >
-                <input
-                  type="radio"
-                  name="capacity"
-                  value={n}
-                  checked={capacity === n}
-                  onChange={() => setCapacity(n)}
-                  className="sr-only"
-                />
-                {n}
-              </label>
-            ))}
-          </div>
-          <p className="text-[13px] text-ink-muted">
-            방장을 포함한 인원이에요. 나중에 바꿀 수 있어요.
-          </p>
-        </fieldset>
+        <CapacityPicker
+          value={capacity}
+          onChange={setCapacity}
+          hint="방장을 포함한 인원이에요. 나중에 바꿀 수 있어요."
+        />
 
         {error && (
           <p
