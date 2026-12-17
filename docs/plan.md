@@ -70,9 +70,11 @@ study-room/
 
 | 위치 | 이름 | 설명 |
 |------|------|------|
-| 프론트 (`.env`, Cloudflare Pages 설정) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | 공개해도 되는 값만. RLS가 보안을 담당 |
-| Edge Function (`supabase secrets set`) | `AI_PROVIDER` (예: `gemini`), `AI_MODEL`, `AI_API_KEY`, `AI_DAILY_LIMIT` (기본 5) | 서버에서만 사용. **`VITE_` 접두사를 절대 붙이지 않음** |
+| 프론트 (`.env`, Cloudflare Pages 설정) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | 공개해도 되는 값만. RLS가 보안을 담당 |
+| Edge Function (로컬: `supabase/functions/.env`, 클라우드: `supabase secrets set`) | `AI_PROVIDER` (예: `gemini`), `AI_MODEL`, `AI_API_KEY`, `AI_DAILY_LIMIT` (기본 5) | 서버에서만 사용. **`VITE_` 접두사를 절대 붙이지 않음** |
 | Edge Function (자동 주입) | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | service role 키는 함수 안에서만 사용 |
+
+> **개발 환경:** 무료 플랜 활성 프로젝트 한도(계정당 2개)가 이미 차 있어서, 개발은 Docker 위의 **로컬 Supabase**(`npx supabase start`)로 한다. 스키마는 전부 마이그레이션 파일로 관리하므로, 클라우드 프로젝트가 생기면 `supabase db push`로 그대로 옮긴다.
 
 `_shared/ai.ts`는 `generateQuiz(prompt): Promise<string>` 인터페이스 하나만 밖에 내보낸다. 안에서 `AI_PROVIDER` 값에 따라 어댑터를 고르고 `AI_MODEL`을 쓴다. 제공사를 바꿀 때는 이 파일과 환경변수만 수정한다.
 
@@ -235,13 +237,13 @@ study-room/
 이슈 번호는 GitHub Issue 번호와 같다 (#1은 작업 흐름 설정에 사용). 이슈 하나 = 브랜치 하나 + PR 하나 + devlog 기록.
 
 ### 1주차: 기반 (가볍게)
-- **#2** Vite + React + TS 초기화, ESLint/Prettier, `.gitignore`, `.env.example`
-- **#3** Supabase 프로젝트 연결, `supabase/` 초기화, `lib/supabase.ts`
+- **#2** Vite + React + TS 초기화, oxlint/Prettier, `.gitignore`, `.env.example`
+- **#3** 로컬 Supabase(Docker) 시작, `supabase/` 초기화, `lib/supabase.ts`, DB 타입 생성, 읽기 전용 Supabase MCP
 - **#4** profiles 테이블, 가입 트리거, RLS
+- **#26** 디자인 시스템 설정 (Tailwind + shadcn/ui + Pretendard)
 - **#5** 로그인·회원가입·로그아웃 화면, 세션 가드 라우팅
-- **#6** Cloudflare Pages 첫 배포 (`_redirects`, 환경변수 설정)
 
-> 목표: 배포된 URL에서 로그인까지 된다.
+> 목표: 로컬에서 로그인까지 된다. (번호와 진행 순서가 다르다: #4 → #26 → #5)
 
 ### 2주차: 방과 실시간 참여자
 - **#7** rooms·room_members 테이블, 헬퍼 함수, RLS
@@ -261,9 +263,10 @@ study-room/
 ### 4주차: AI 퀴즈와 마무리
 - **#18** quizzes·ai_usage 테이블, 쿼터 함수, pgTAP 쿼터 테스트
 - **#19** `_shared/ai.ts` (Gemini 어댑터), `quizSchema.ts`와 테스트
-- **#20** `generate-quiz` Edge Function 배포, secrets 설정
+- **#20** `generate-quiz` Edge Function (로컬 실행, 로컬 secrets 설정)
 - **#21** 퀴즈 화면 (생성, 풀기, 남은 횟수 표시, 429 처리)
 - **#22** 에러·로딩 상태 정리, 모바일 레이아웃 점검
+- **#6** 클라우드 Supabase 프로젝트로 이전(`supabase db push`, secrets), Cloudflare Pages 배포 (`_redirects`, 환경변수). 무료 프로젝트 자리가 생기면 진행
 - **#23** README 작성 (전체를 한 번에), 최종 배포
 
 ---

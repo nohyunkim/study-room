@@ -5,6 +5,10 @@
       "command": "cmd",
       "args": ["/c", "npx", "@playwright/mcp@latest"],
       "env": {}
+    },
+    "supabase": {
+      "type": "http",
+      "url": "http://127.0.0.1:54321/mcp?read_only=true"
     }
   }
 }
