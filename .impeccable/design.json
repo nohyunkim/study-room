@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T00:00:00Z",
+  "title": "Design System: StudyRoom",
+  "extensions": {
+    "colorMeta": {
+      "wine-700": {
+        "role": "primary",
+        "displayName": "칸막이 와인",
+        "canonical": "#7b3f4c",
+        "tonalRamp": ["#2f151c", "#4e2530", "#64303c", "#7b3f4c", "#94505e", "#e4c9d0", "#f3e6e9", "#faf4f5"]
+      },
+      "wine-800": { "role": "primary", "displayName": "깊은 칸막이", "canonical": "#64303c" },
+      "wine-950": { "role": "primary", "displayName": "그늘 와인", "canonical": "#2f151c" },
+      "wine-900": { "role": "primary", "displayName": "그늘 와인", "canonical": "#4e2530" },
+      "wine-600": { "role": "primary", "displayName": "연한 와인", "canonical": "#94505e" },
+      "wine-200": { "role": "primary", "displayName": "연한 와인", "canonical": "#e4c9d0" },
+      "wine-100": { "role": "primary", "displayName": "연한 와인", "canonical": "#f3e6e9" },
+      "wine-50": { "role": "primary", "displayName": "연한 와인", "canonical": "#faf4f5" },
+      "lamp": {
+        "role": "secondary",
+        "displayName": "스탠드 빛",
+        "canonical": "#f08a5d",
+        "tonalRamp": ["#4a1e0f", "#7a3218", "#a4492a", "#e06b38", "#f08a5d", "#f6ae8c", "#fde1d2", "#fff3ec"]
+      },
+      "lamp-strong": { "role": "secondary", "displayName": "진한 빛", "canonical": "#e06b38" },
+      "lamp-soft": { "role": "secondary", "displayName": "빛 웅덩이", "canonical": "#fde1d2" },
+      "lamp-ink": { "role": "secondary", "displayName": "빛 글자", "canonical": "#a4492a" },
+      "ground": { "role": "neutral", "displayName": "열람실 바닥", "canonical": "#f1eeef" },
+      "surface": { "role": "neutral", "displayName": "패널 흰색", "canonical": "#ffffff" },
+      "desk": { "role": "neutral", "displayName": "불 꺼진 책상", "canonical": "#e6dfe2" },
+      "ink": {
+        "role": "neutral",
+        "displayName": "잉크",
+        "canonical": "#26222a",
+        "tonalRamp": ["#26222a", "#3d3740", "#5e5660", "#6b636d", "#c2b5bb", "#dad1d5", "#ebe5e7", "#f1eeef"]
+      },
+      "ink-muted": { "role": "neutral", "displayName": "흐린 잉크", "canonical": "#5e5660" },
+      "line": { "role": "neutral", "displayName": "선", "canonical": "#dad1d5" },
+      "line-strong": { "role": "neutral", "displayName": "진한 선", "canonical": "#c2b5bb" },
+      "secondary": { "role": "neutral", "displayName": "회색 칸", "canonical": "#ebe5e7" },
+      "destructive": { "role": "error", "displayName": "오류", "canonical": "#c2362f" }
+    },
+    "typographyMeta": {
+      "timer": { "displayName": "Timer", "purpose": "남은 시간. 화면에서 가장 큰 글자." },
+      "headline": { "displayName": "Headline", "purpose": "방 제목." },
+      "brand": { "displayName": "Brand", "purpose": "헤더의 StudyRoom 글자." },
+      "stat": { "displayName": "Stat", "purpose": "오늘 공부 시간, 달성률, 남은 양." },
+      "title": { "displayName": "Title", "purpose": "패널 제목, 좌석 닉네임, 페이즈 이름." },
+      "body": { "displayName": "Body", "purpose": "헤더 탭, 버튼, 부제." },
+      "meta": { "displayName": "Meta", "purpose": "패널 헤더 설명, 시작·다음 정보, 좌석 상태 글자." },
+      "label": { "displayName": "Label", "purpose": "요약 칸의 항목 이름." },
+      "seat-number": { "displayName": "Seat Number", "purpose": "좌석 번호판." }
+    },
+    "shadows": [
+      {
+        "name": "carrel",
+        "value": "0 3px 8px -3px rgb(47 21 28 / 0.45)",
+        "purpose": "칸막이 좌석 전용. 패널·버튼에는 그림자를 쓰지 않는다."
+      }
+    ],
+    "motion": [
+      {
+        "name": "lamp-on",
+        "value": "lamp-on 420ms cubic-bezier(0.22, 1, 0.36, 1) both (opacity 0 → 1)",
+        "purpose": "스탠드가 켜질 때 갓 아래 빛줄기와 빛 웅덩이가 나타난다."
+      },
+      {
+        "name": "lamp-shade-fill",
+        "value": "fill 300ms",
+        "purpose": "스탠드 갓 색 전환."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce) { animation-duration: 1ms; transition-duration: 1ms }",
+        "purpose": "움직임 줄이기 설정에서 모든 애니메이션과 전환을 사실상 끈다."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" }
+    ],
+    "focus": {
+      "outline": "2px solid #94505e",
+      "outlineOffset": "2px"
+    },
+    "text": {
+      "wordBreak": "keep-all",
+      "overflowWrap": "anywhere",
+      "tabular": "font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'"
+    }
+  },
+  "components": [
+    {
+      "name": "App Header",
+      "kind": "nav",
+      "refersTo": "app-header",
+      "description": "와인색 헤더: 브랜드, 내 방 탭, 계정.",
+      "html": "<header class=\"ds-header\"><a class=\"ds-brand\" href=\"#\"><svg viewBox=\"0 0 32 32\" width=\"32\" height=\"32\" aria-hidden=\"true\"><rect x=\"2\" y=\"2\" width=\"28\" height=\"28\" rx=\"7\" fill=\"#fff\"/><path d=\"M7 9 V25 M25 9 V25 M7 9 H25\" stroke=\"#7b3f4c\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"/><path d=\"M7 21 H25\" stroke=\"#4e2530\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M15 12 H22 L20.5 15.5 H16.5 Z\" fill=\"#f08a5d\"/><path d=\"M14 21 L18.5 15.5 L22 21 Z\" fill=\"#fde1d2\"/></svg><span>StudyRoom</span></a><nav class=\"ds-tabs\"><a class=\"ds-tab ds-tab-active\" href=\"#\" aria-current=\"page\">국가직 9급 아침반 <span class=\"ds-num\">6/8</span></a><a class=\"ds-tab\" href=\"#\">전기기사 필기 <span class=\"ds-num\">2/6</span></a></nav><span class=\"ds-avatar\">민</span></header>",
+      "css": ".ds-header { display: flex; align-items: center; gap: 24px; height: 72px; padding: 0 32px; background: #7b3f4c; color: #fff; font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; } .ds-brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; } .ds-tabs { display: flex; gap: 4px; align-self: flex-end; flex: 1; } .ds-tab { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-radius: 10px 10px 0 0; color: #f3e6e9; font-size: 14px; font-weight: 500; text-decoration: none; transition: background-color 150ms; } .ds-tab:hover { background: #64303c; } .ds-tab:focus-visible { outline: 2px solid #f3e6e9; outline-offset: 2px; } .ds-tab .ds-num { font-size: 12px; color: #e4c9d0; font-variant-numeric: tabular-nums; } .ds-tab-active, .ds-tab-active:hover { background: #f1eeef; color: #26222a; } .ds-tab-active .ds-num { color: #5e5660; } .ds-avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9999px; background: #f3e6e9; color: #4e2530; font-size: 13px; font-weight: 700; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "화면당 하나의 주 조작 (예: 일시정지).",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/></svg>일시정지</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 10px; font: 500 14px 'Pretendard Variable', Pretendard, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms, transform 100ms; } .ds-btn-primary { background: #7b3f4c; color: #fff; } .ds-btn-primary:hover { background: rgb(123 63 76 / 0.8); } .ds-btn-primary:focus-visible { outline: 2px solid #94505e; outline-offset: 2px; box-shadow: 0 0 0 3px rgb(148 80 94 / 0.5); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:disabled { opacity: 0.5; pointer-events: none; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "보조 조작 (휴식으로 넘기기, 복사, 학습 기록 쓰기).",
+      "html": "<button class=\"ds-btn-outline\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"5 4 15 12 5 20 5 4\"/><line x1=\"19\" x2=\"19\" y1=\"5\" y2=\"19\"/></svg>휴식으로 넘기기</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border: 1px solid #dad1d5; border-radius: 10px; background: #f1eeef; color: #26222a; font: 500 14px 'Pretendard Variable', Pretendard, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms, transform 100ms; } .ds-btn-outline:hover { background: #ebe5e7; } .ds-btn-outline:focus-visible { outline: 2px solid #94505e; outline-offset: 2px; } .ds-btn-outline:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "덜 중요한 조작 (초기화).",
+      "html": "<button class=\"ds-btn-ghost\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg>초기화</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: #5e5660; font: 500 14px 'Pretendard Variable', Pretendard, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; } .ds-btn-ghost:hover { background: #ebe5e7; color: #26222a; } .ds-btn-ghost:focus-visible { outline: 2px solid #94505e; outline-offset: 2px; } .ds-btn-ghost:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Timer Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "흰 패널 안의 페이즈 표시, 큰 고정폭 타이머, 스탠드색 진행 막대.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-head\"><h2>공유 타이머</h2><span>방장으로 조작 중</span></header><div class=\"ds-panel-body\"><p class=\"ds-phase\"><span class=\"ds-dot\"></span>집중 시간 · 3번째</p><p class=\"ds-timer\">38:12</p><div class=\"ds-track\" role=\"progressbar\" aria-valuenow=\"24\" aria-valuemin=\"0\" aria-valuemax=\"100\"><div class=\"ds-fill\" style=\"width:24%\"></div></div></div></section>",
+      "css": ".ds-panel { background: #fff; border: 1px solid #dad1d5; border-radius: 14px; color: #26222a; font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; word-break: keep-all; } .ds-panel-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px solid #dad1d5; } .ds-panel-head h2 { margin: 0; font-size: 15px; font-weight: 600; } .ds-panel-head span { font-size: 13px; color: #5e5660; } .ds-panel-body { padding: 20px; } .ds-phase { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 600; } .ds-dot { width: 10px; height: 10px; border-radius: 9999px; background: #f08a5d; box-shadow: 0 0 0 4px #fde1d2; } .ds-timer { margin: 4px 0 16px; font-size: clamp(4rem, 9vw, 7rem); line-height: 1; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; } .ds-track { height: 8px; border-radius: 9999px; background: #ebe5e7; overflow: hidden; } .ds-fill { height: 100%; border-radius: 9999px; background: #f08a5d; }"
+    },
+    {
+      "name": "Carrel (집중 중)",
+      "kind": "custom",
+      "refersTo": "carrel",
+      "description": "칸막이 책상 한 칸. 집중 중이면 스탠드가 켜지고 빛줄기가 책상에 떨어진다.",
+      "html": "<figure class=\"ds-carrel\" aria-label=\"01번 열공중, 집중 중\"><div class=\"ds-back\"><span class=\"ds-no\">01 <em>방장</em></span><svg viewBox=\"0 0 48 36\" width=\"48\" height=\"36\" aria-hidden=\"true\"><path d=\"M10 34 V16 Q10 9 18 9 H26\" fill=\"none\" stroke=\"#2f151c\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M22 4 H42 L37 15 H27 Z\" fill=\"#f08a5d\" stroke=\"#2f151c\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><ellipse cx=\"32\" cy=\"16.5\" rx=\"6\" ry=\"2\" fill=\"#fde1d2\"/></svg></div><div class=\"ds-desk\"><div class=\"ds-beam\"></div><p class=\"ds-name\">열공중</p><p class=\"ds-status\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 2v2\"/><path d=\"M14.828 6.172 21 12.344\"/><path d=\"M11 22h8\"/><path d=\"m13 15-6 7\"/><path d=\"M3.5 12.5 13 3l3.5 3.5-9.5 9.5z\"/></svg>집중 중</p></div></figure>",
+      "css": ".ds-carrel { position: relative; display: flex; flex-direction: column; width: 160px; aspect-ratio: 5 / 6; margin: 0; overflow: hidden; border-radius: 10px; background: #64303c; box-shadow: 0 3px 8px -3px rgb(47 21 28 / 0.45); font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; } .ds-back { display: flex; justify-content: space-between; align-items: flex-start; height: 30%; padding: 8px 4px 0 10px; background: #7b3f4c; } .ds-no { padding: 2px 6px; border-radius: 6px; background: rgb(47 21 28 / 0.45); color: #f3e6e9; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; font-variant-numeric: tabular-nums; } .ds-no em { font-style: normal; font-weight: 500; color: #e4c9d0; } .ds-desk { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; margin: 0 8px 6px; padding: 0 10px 10px; border-radius: 0 0 8px 8px; background: #faf4f5; } .ds-beam { position: absolute; top: 0; right: 6%; width: 78%; height: 70%; background: linear-gradient(180deg, rgb(240 138 93 / 0.38), rgb(253 225 210 / 0.18) 70%, transparent); clip-path: polygon(62% 0, 82% 0, 100% 100%, 8% 100%); animation: ds-lamp-on 420ms cubic-bezier(0.22, 1, 0.36, 1) both; } .ds-name { position: relative; margin: 0; font-size: 15px; font-weight: 600; color: #26222a; } .ds-status { position: relative; display: flex; align-items: center; gap: 4px; margin: 2px 0 0; font-size: 13px; font-weight: 500; color: #a4492a; } @keyframes ds-lamp-on { from { opacity: 0; } to { opacity: 1; } } @media (prefers-reduced-motion: reduce) { .ds-beam { animation-duration: 1ms; } }"
+    },
+    {
+      "name": "Carrel (빈자리)",
+      "kind": "custom",
+      "refersTo": "carrel-empty",
+      "description": "아무도 앉지 않은 좌석. 점선 테두리.",
+      "html": "<div class=\"ds-empty\" aria-label=\"07번 빈자리\"><span class=\"ds-empty-no\">07</span><span>빈자리</span></div>",
+      "css": ".ds-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 160px; aspect-ratio: 5 / 6; border: 2px dashed #c2b5bb; border-radius: 10px; background: rgb(255 255 255 / 0.5); color: #5e5660; font: 12px 'Pretendard Variable', Pretendard, system-ui, sans-serif; } .ds-empty-no { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Today Summary",
+      "kind": "card",
+      "refersTo": "progress-goal",
+      "description": "오늘 공부 시간, 목표 달성률(와인색 막대), 남은 양.",
+      "html": "<div class=\"ds-summary\"><div><p class=\"ds-lbl\">오늘 내 공부</p><p class=\"ds-stat\">2시간 18분</p></div><div><p class=\"ds-lbl\">목표 4시간</p><p class=\"ds-stat\">57%</p><div class=\"ds-goal\" role=\"progressbar\" aria-valuenow=\"57\" aria-valuemin=\"0\" aria-valuemax=\"100\"><div style=\"width:57%\"></div></div></div><div><p class=\"ds-lbl\">목표까지</p><p class=\"ds-stat\">1시간 42분</p></div></div>",
+      "css": ".ds-summary { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #dad1d5; border-radius: 14px; overflow: hidden; background: rgb(250 244 245 / 0.6); font-family: 'Pretendard Variable', Pretendard, system-ui, sans-serif; word-break: keep-all; } .ds-summary > div { padding: 14px 20px; } .ds-summary > div + div { border-left: 1px solid #dad1d5; } .ds-lbl { margin: 0; font-size: 12px; font-weight: 500; color: #5e5660; } .ds-stat { margin: 2px 0 0; font-size: 20px; font-weight: 700; color: #26222a; font-variant-numeric: tabular-nums; } .ds-goal { margin-top: 6px; height: 6px; border-radius: 9999px; background: #f3e6e9; overflow: hidden; } .ds-goal > div { height: 100%; border-radius: 9999px; background: #7b3f4c; }"
+    },
+    {
+      "name": "Invite Code",
+      "kind": "chip",
+      "refersTo": "invite-code",
+      "description": "초대 코드 상자. 고정폭 서체, 넓은 자간.",
+      "html": "<code class=\"ds-code\">K7PM-Q2XR</code>",
+      "css": ".ds-code { display: inline-block; padding: 6px 12px; border: 1px solid #c2b5bb; border-radius: 8px; background: #fff; color: #26222a; font: 600 15px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.18em; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "와인색 칸막이 독서실",
+    "overview": "방 화면은 독서실 한 줄이다. 참여자는 흰 카드에 붙은 상태 배지가 아니라 칸막이 책상 하나하나로 그려지고, 집중 중인 자리는 스탠드가 켜진다. 와인색은 칸막이와 헤더라는 구조물에만 쓰이고, 그 안쪽은 회백색 바탕과 흰 패널, 짙은 잉크 글자가 받친다. 빛은 살구색 스탠드 하나뿐이다. 그 빛이 보이는 곳이 곧 \"지금 집중하고 있는 곳\"이다.\n\n긴 공부 시간 내내 옆 창이나 책상 위 휴대폰에 켜 두는 화면이라 조용해야 하지만 흐릿하면 안 된다. 영역은 1px 선과 확실한 명도 차이로 나누고, 그림자는 칸막이 책상에만 둔다. 숫자는 고정폭으로 고정해 타이머가 바뀌어도 화면이 흔들리지 않는다. 게임처럼 요란한 장식, 어두운 테마, 공부 앱의 흰 카드 + 색 배지 기본형은 쓰지 않는다. 초록·청록·파랑·크림 계열은 다른 프로젝트와 겹치므로 팔레트에서 제외한다.",
+    "keyCharacteristics": [
+      "두꺼운 와인색 헤더(72px)와 와인색 칸막이 좌석이 서비스 정체성을 만든다.",
+      "살구색 스탠드 빛은 \"집중 중\"과 진행 표시에만 나타난다.",
+      "밝은 테마 하나. 회백색 바탕 위 흰 패널, 1px 선으로 구획.",
+      "큰 고정폭 타이머 숫자가 화면의 주인공이고, 좌석 그림이 같은 비중으로 옆에 선다.",
+      "한국어는 어절 단위로 줄바꿈한다 (`word-break: keep-all`)."
+    ],
+    "rules": [
+      {
+        "name": "The One Lamp Rule",
+        "body": "살구색(`lamp*`)은 \"집중 중\" 상태와 진행 표시에만 쓴다. 장식, 브랜드 강조, 일반 버튼에는 쓰지 않는다. 빛이 보이면 누군가 집중하고 있다는 뜻이어야 한다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token-Only Rule",
+        "body": "컴포넌트는 `src/index.css`의 토큰(`wine-*`, `lamp*`, `ink*`, `line*`, `ground`, `surface`, `desk`)만 쓰고 hex를 직접 쓰지 않는다. SVG 일러스트 내부(로고, 스탠드, 책상 소품)만 예외다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "시간·숫자·좌석 번호·인원수는 모두 `tabular` 유틸리티(`tabular-nums`, `tnum`)로 쓴다. 값이 바뀌어도 글자 폭이 흔들리지 않아야 한다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Keep-All Rule",
+        "body": "본문은 `word-break: keep-all`과 `overflow-wrap: anywhere`로 어절 단위 줄바꿈을 한다. 한국어 단어가 중간에서 끊기지 않게 하고, 긴 영문·코드만 필요할 때 끊는다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Panel Rule",
+        "body": "패널, 버튼, 입력에는 그림자를 쓰지 않는다. 구획은 선과 명도 차이로만 한다.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** 색은 `src/index.css` 토큰만 쓴다. hex는 SVG 일러스트 내부에서만 허용한다.",
+      "**Do** `lamp`(#f08a5d)는 집중 중 표시와 진행 막대에만 쓰고, 글자로 쓸 때는 `lamp-ink`(#a4492a)를 쓴다.",
+      "**Do** 참여자 상태는 `PRESENCE_STATUS`의 아이콘과 글자를 함께 보여준다.",
+      "**Do** 시간·숫자·좌석 번호에는 `tabular`를 붙인다.",
+      "**Do** 패널은 `surface` 바탕 + 1px `line` 테두리 + 14px 반경으로 만든다.",
+      "**Do** 움직임은 짧게(스탠드 켜짐 420ms) 두고, `prefers-reduced-motion: reduce`에서는 모든 애니메이션·전환을 1ms로 줄인다.",
+      "**Do** 포커스는 2px `wine-600` 윤곽선과 2px 간격으로 보이게 한다."
+    ],
+    "donts": [
+      "**Don't** 초록·청록·파랑·크림 계열 색을 쓰지 않는다.",
+      "**Don't** 어두운 테마를 만들지 않는다. 밝은 테마 하나만 쓴다.",
+      "**Don't** 상태를 색만으로 구분하지 않는다. 상태 이름이나 아이콘을 컴포넌트 안에서 새로 정의하지 않는다.",
+      "**Don't** `lamp` 계열을 장식, 브랜드 강조, 일반 버튼에 쓰지 않는다.",
+      "**Don't** 패널·버튼에 그림자를 넣지 않는다. 그림자는 칸막이 좌석 전용이다.",
+      "**Don't** 참여자를 흰 카드 + 색 상태 배지로 나열하지 않는다. 좌석은 칸막이 책상 그림으로 보여준다."
+    ]
+  }
+}

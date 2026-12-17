@@ -1,23 +1,141 @@
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+
+/*
+ * StudyRoom 디자인 토큰: "독서실 좌석 · 와인색 칸막이"
+ * - 와인(wine): 헤더와 좌석 칸막이. 브랜드 색.
+ * - 스탠드(lamp): 집중 중 표시, 진행 막대, 현재 상태에만 쓴다. 장식으로 쓰지 않는다.
+ * - 바탕은 회백색, 패널은 흰색. 영역은 선과 명도 차이로 나눈다.
+ * 밝은 테마 하나만 쓴다 (긴 시간 켜 두는 화면, 실내 조명 아래 사용).
+ */
+
+@theme inline {
+  --font-sans: 'Pretendard Variable', Pretendard, system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-wine-950: #2f151c;
+  --color-wine-900: #4e2530;
+  --color-wine-800: #64303c;
+  --color-wine-700: #7b3f4c;
+  --color-wine-600: #94505e;
+  --color-wine-200: #e4c9d0;
+  --color-wine-100: #f3e6e9;
+  --color-wine-50: #faf4f5;
+
+  --color-lamp: #f08a5d;
+  --color-lamp-strong: #e06b38;
+  --color-lamp-soft: #fde1d2;
+  --color-lamp-ink: #a4492a;
+
+  --color-ground: #f1eeef;
+  --color-surface: #ffffff;
+  --color-ink: #26222a;
+  --color-ink-muted: #5e5660;
+  --color-ink-faint: #6b636d;
+  --color-line: #dad1d5;
+  --color-line-strong: #c2b5bb;
+  /* 불 꺼진 책상 */
+  --color-desk: #e6dfe2;
+
+  /* 스탠드가 켜질 때: 갓이 데워지고 빛줄기가 내려온다 */
+  --animate-lamp-on: lamp-on 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  @keyframes lamp-on {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-body {
-  margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    'Apple SD Gothic Neo',
-    'Malgun Gothic',
-    sans-serif;
-  line-height: 1.5;
+:root {
+  --background: #f1eeef;
+  --foreground: #26222a;
+  --card: #ffffff;
+  --card-foreground: #26222a;
+  --popover: #ffffff;
+  --popover-foreground: #26222a;
+  --primary: #7b3f4c;
+  --primary-foreground: #ffffff;
+  --secondary: #ebe5e7;
+  --secondary-foreground: #26222a;
+  --muted: #ebe5e7;
+  --muted-foreground: #5e5660;
+  --accent: #f3e6e9;
+  --accent-foreground: #4e2530;
+  --destructive: #c2362f;
+  --border: #dad1d5;
+  --input: #c2b5bb;
+  --ring: #94505e;
+  --radius: 0.625rem;
 }
 
-.app {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-background text-foreground;
+    caret-color: var(--color-wine-700);
+    /* 한글은 어절 단위로 줄바꿈하고, 긴 영문·코드만 필요할 때 끊는다 */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+  ::selection {
+    background: var(--color-wine-200);
+    color: var(--color-wine-950);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-wine-600);
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+/* 타이머·시간 같은 숫자는 고정폭 숫자로 써서 값이 바뀔 때 흔들리지 않게 한다. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
 }

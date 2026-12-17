@@ -1,0 +1,90 @@
+import { ChevronDown, Plus } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+export type HeaderRoom = {
+  id: string
+  name: string
+  online: number
+  capacity: number
+  active?: boolean
+}
+
+/** 와인색 헤더: 브랜드, 내 방 탭, 계정. 칸막이 색을 화면 맨 위에 둬서 서비스 정체성을 드러낸다. */
+export function AppHeader({ rooms, nickname }: { rooms: HeaderRoom[]; nickname: string }) {
+  return (
+    <header className="bg-wine-700 text-white">
+      <div className="mx-auto flex h-[72px] max-w-[1400px] items-center gap-3 px-4 sm:gap-6 sm:px-8">
+        <a
+          href="/"
+          className="flex shrink-0 items-center gap-2.5 rounded-md"
+          aria-label="StudyRoom 홈"
+        >
+          <BrandMark />
+          <span className="text-[19px] font-extrabold tracking-[-0.02em] sm:text-[21px]">
+            StudyRoom
+          </span>
+        </a>
+
+        <nav
+          aria-label="내 방"
+          className="-mb-px flex min-w-0 flex-1 gap-1 self-end overflow-x-auto [mask-image:linear-gradient(to_right,#000_80%,transparent)] [scrollbar-width:none] sm:[mask-image:none]"
+        >
+          {rooms.map((r) => (
+            <a
+              key={r.id}
+              href={`#${r.id}`}
+              aria-current={r.active ? 'page' : undefined}
+              className={cn(
+                'flex shrink-0 items-center gap-2 rounded-t-lg px-4 py-3 text-[14px] font-medium transition-colors',
+                r.active ? 'bg-background text-ink' : 'text-wine-100 hover:bg-wine-800',
+              )}
+            >
+              {r.name}
+              <span
+                className={cn('tabular text-xs', r.active ? 'text-ink-muted' : 'text-wine-200')}
+              >
+                {r.online}/{r.capacity}
+              </span>
+            </a>
+          ))}
+          <a
+            href="#new"
+            className="flex shrink-0 items-center gap-1 rounded-t-lg px-3 py-3 text-[14px] text-wine-100 hover:bg-wine-800"
+          >
+            <Plus className="size-4" aria-hidden />방 만들기
+          </a>
+        </nav>
+
+        <button
+          className="flex shrink-0 items-center gap-2 rounded-lg px-1.5 py-1.5 text-[14px] font-medium hover:bg-wine-800 sm:px-2"
+          aria-label={`내 계정: ${nickname}`}
+        >
+          <span className="grid size-8 place-items-center rounded-full bg-wine-100 text-[13px] font-bold text-wine-900">
+            {nickname.slice(0, 1)}
+          </span>
+          <span className="hidden sm:inline">{nickname}</span>
+          <ChevronDown className="hidden size-4 text-wine-200 sm:block" aria-hidden />
+        </button>
+      </div>
+    </header>
+  )
+}
+
+/** 로고: 칸막이 책상과 켜진 스탠드 */
+export function BrandMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={cn('size-8', className)} aria-hidden>
+      <rect x="2" y="2" width="28" height="28" rx="7" fill="#fff" />
+      <path
+        d="M7 9 V25 M25 9 V25 M7 9 H25"
+        stroke="#7b3f4c"
+        strokeWidth="3"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path d="M7 21 H25" stroke="#4e2530" strokeWidth="2" strokeLinecap="round" />
+      <path d="M15 12 H22 L20.5 15.5 H16.5 Z" fill="#f08a5d" />
+      <path d="M14 21 L18.5 15.5 L22 21 Z" fill="#fde1d2" />
+    </svg>
+  )
+}
