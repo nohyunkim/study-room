@@ -1,0 +1,18 @@
+// 방 RPC가 돌려주는 오류 코드(message)를 화면에 보여줄 문장으로 바꾼다.
+// 코드 목록은 supabase/migrations의 room_rpcs, transfer_ownership 주석과 같다.
+const MESSAGES: Record<string, string> = {
+  NOT_AUTHENTICATED: '로그인이 풀렸어요. 다시 로그인해 주세요.',
+  INVALID_NAME: '방 이름은 1~40자로 정해 주세요.',
+  INVALID_CAPACITY: '정원은 2~8명 중에서 골라 주세요.',
+  ROOM_LIMIT: '방은 10개까지 참여할 수 있어요. 안 쓰는 방에서 나간 뒤 다시 시도해 주세요.',
+  ROOM_NOT_FOUND: '이 코드로 들어갈 수 있는 방이 없어요. 코드를 다시 확인해 주세요.',
+  ROOM_FULL: '정원이 다 찬 방이에요.',
+  NOT_OWNER: '방장만 할 수 있어요.',
+  INVALID_TARGET: '다른 멤버를 골라 주세요.',
+  NOT_MEMBER: '이 방의 멤버가 아니에요.',
+}
+
+export function roomErrorMessage(error: { message?: string } | null | undefined) {
+  if (error?.message && MESSAGES[error.message]) return MESSAGES[error.message]
+  return '문제가 생겼어요. 잠시 후 다시 시도해 주세요.'
+}
