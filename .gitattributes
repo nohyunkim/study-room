@@ -1,0 +1,3 @@
+# Keep Claude skill/hook scripts LF so sh launchers work after checkout
+.claude/** text=auto eol=lf
+*.sh text eol=lf

@@ -30,3 +30,8 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Claude Code local settings / tool output
+.claude/settings.local.json
+.taste-skill/
+.playwright-mcp/
