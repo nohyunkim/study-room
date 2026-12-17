@@ -1,0 +1,8 @@
+dist
+node_modules
+package-lock.json
+.claude
+skills-lock.json
+docs
+CLAUDE.md
+README.md

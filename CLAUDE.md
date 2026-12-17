@@ -43,4 +43,10 @@ React + TypeScript + Vite + Supabase, Cloudflare Pages 배포. 전체 계획은 
 - 핵심만 테스트한다: `timerMath`, `quizSchema` (Vitest), RLS·쿼터 (pgTAP). 나머지는 브라우저 두 개로 수동 확인한다.
 
 ## 명령어
-(#2, #3 이슈에서 채움)
+- `npm run dev`: 개발 서버 (http://localhost:5173)
+- `npm run build`: 타입 검사 후 프로덕션 빌드 (`dist/`)
+- `npm run lint`: oxlint 검사 (`.claude/`는 제외)
+- `npm run typecheck`: TypeScript 검사만
+- `npm run format` / `npm run format:check`: Prettier 적용 / 확인
+- PR 올리기 전에 `npm run lint && npm run format:check && npm run build`가 통과해야 한다.
+- Supabase 명령은 #3 이슈에서 추가한다.
