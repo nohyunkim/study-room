@@ -13,8 +13,9 @@ import { cn } from '@/lib/utils'
 export type HeaderRoom = {
   id: string
   name: string
-  online: number
-  capacity: number
+  /** 지금 접속 중인 인원. 없으면 탭에 인원수를 표시하지 않는다 */
+  online?: number
+  capacity?: number
   active?: boolean
 }
 
@@ -24,12 +25,15 @@ export function AppHeader({
   nickname,
   email,
   onSignOut,
+  onCreateRoom,
 }: {
   rooms: HeaderRoom[]
   /** 불러오는 중이면 null */
   nickname: string | null
   email?: string
   onSignOut?: () => void
+  /** 없으면 헤더의 "방 만들기"를 숨긴다 */
+  onCreateRoom?: () => void
 }) {
   const name = nickname ?? ''
   return (
@@ -51,29 +55,34 @@ export function AppHeader({
           className="-mb-px flex min-w-0 flex-1 gap-1 self-end overflow-x-auto [mask-image:linear-gradient(to_right,#000_80%,transparent)] [scrollbar-width:none] sm:[mask-image:none]"
         >
           {rooms.map((r) => (
-            <a
+            <Link
               key={r.id}
-              href={`#${r.id}`}
+              to={`/rooms/${r.id}`}
               aria-current={r.active ? 'page' : undefined}
               className={cn(
                 'flex shrink-0 items-center gap-2 rounded-t-lg px-4 py-3 text-[14px] font-medium transition-colors',
                 r.active ? 'bg-background text-ink' : 'text-wine-100 hover:bg-wine-800',
               )}
             >
-              {r.name}
-              <span
-                className={cn('tabular text-xs', r.active ? 'text-ink-muted' : 'text-wine-200')}
-              >
-                {r.online}/{r.capacity}
-              </span>
-            </a>
+              <span className="max-w-[16ch] truncate">{r.name}</span>
+              {r.online !== undefined && r.capacity !== undefined && (
+                <span
+                  className={cn('tabular text-xs', r.active ? 'text-ink-muted' : 'text-wine-200')}
+                >
+                  {r.online}/{r.capacity}
+                </span>
+              )}
+            </Link>
           ))}
-          <a
-            href="#new"
-            className="flex shrink-0 items-center gap-1 rounded-t-lg px-3 py-3 text-[14px] text-wine-100 hover:bg-wine-800"
-          >
-            <Plus className="size-4" aria-hidden />방 만들기
-          </a>
+          {onCreateRoom && (
+            <button
+              type="button"
+              onClick={onCreateRoom}
+              className="flex shrink-0 items-center gap-1 rounded-t-lg px-3 py-3 text-[14px] text-wine-100 hover:bg-wine-800"
+            >
+              <Plus className="size-4" aria-hidden />방 만들기
+            </button>
+          )}
         </nav>
 
         <DropdownMenu>
