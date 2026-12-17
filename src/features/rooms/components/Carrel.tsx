@@ -1,13 +1,13 @@
 import { cn } from '@/lib/utils'
-import { PRESENCE_STATUS, type PresenceStatus } from '@/features/presence/status'
+import { PRESENCE_STATUS, type PresenceStatus, type SeatStatus } from '@/features/presence/status'
 
 export type CarrelSeat =
   | {
       kind: 'taken'
       no: number
       nickname: string
-      /** 실시간 상태. 아직 모르면(접속 정보 없음) 비워 두고, 그때는 스탠드를 끄고 상태 줄을 숨긴다 */
-      status?: PresenceStatus
+      /** 실시간 상태. 아직 모르면(연결 전) 비워 두고, 그때는 스탠드를 끄고 상태 줄을 숨긴다 */
+      status?: SeatStatus
       isOwner?: boolean
       isMe?: boolean
       note?: string
@@ -22,7 +22,7 @@ const seatNo = (no: number) => String(no).padStart(2, '0')
  * - 집중 중: 스탠드가 켜지고 빛줄기가 펼친 책 위로 떨어진다.
  * - 휴식 중: 스탠드는 꺼지고 머그컵이 놓인다.
  * - 자리비움: 스탠드는 꺼지고 덮인 책만 남는다.
- * - 상태 없음: 스탠드가 꺼진 빈 책상.
+ * - 미접속·상태 없음: 스탠드가 꺼진 빈 책상.
  */
 export function Carrel({ seat }: { seat: CarrelSeat }) {
   if (seat.kind === 'empty') {
@@ -77,7 +77,7 @@ export function Carrel({ seat }: { seat: CarrelSeat }) {
         )}
 
         <div className="relative flex flex-1 items-center justify-center pt-2">
-          {seat.status && <DeskItem status={seat.status} />}
+          {seat.status && seat.status !== 'offline' && <DeskItem status={seat.status} />}
         </div>
 
         <div className="relative">

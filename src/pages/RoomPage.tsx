@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, LogOut, RefreshCw, Settings2, Trash2, Wrench } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -15,6 +15,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { signOut } from '@/features/auth/signOut'
 import { useSession } from '@/features/auth/session'
+import { StatusPicker } from '@/features/presence/components/StatusPicker'
+import type { PresenceStatus, SeatStatus } from '@/features/presence/status'
+import { useRoomPresence, type PresenceInfo } from '@/features/presence/useRoomPresence'
 import { Carrel, type CarrelSeat } from '@/features/rooms/components/Carrel'
 import { InviteCodeBox } from '@/features/rooms/components/InviteCodeBox'
 import { MemberList } from '@/features/rooms/components/MemberList'
@@ -28,6 +31,7 @@ import {
 } from '@/features/rooms/roomActions'
 import { useMyRooms } from '@/features/rooms/useMyRooms'
 import { useRoom, type RoomMember } from '@/features/rooms/useRoom'
+import { useNow } from '@/lib/useNow'
 
 type Confirm =
   | { kind: 'leave' }
@@ -38,7 +42,7 @@ type Confirm =
 
 /**
  * 방 화면: 열람실 좌석, 멤버 목록, 나가기·강퇴·방장 넘기기, 방장의 방 관리.
- * 실시간 참여 상태는 #11, 공유 타이머는 #15에서 붙인다.
+ * 참여 상태는 방 private 채널의 Presence로 주고받는다. 공유 타이머는 #15에서 붙인다.
  */
 export function RoomPage() {
   const { roomId } = useParams()
@@ -55,6 +59,41 @@ export function RoomPage() {
     reload()
     myRooms.reload()
   }
+
+  const presence = useRoomPresence({
+    roomId,
+    userId: meId || undefined,
+    enabled: status === 'ready',
+    onMembersChanged: refreshAll,
+  })
+  const { notifyMembersChanged } = presence
+  const now = useNow(30_000)
+
+  // 목록에 없는 사람이 채널에 나타나면 새로 들어온 멤버다. 한 사람당 한 번만 다시 불러온다.
+  const reloadedFor = useRef(new Set<string>())
+  useEffect(() => {
+    if (!room) return
+    const unknown = Object.keys(presence.present).filter(
+      (id) => !room.members.some((m) => m.userId === id) && !reloadedFor.current.has(id),
+    )
+    if (unknown.length === 0) return
+    unknown.forEach((id) => reloadedFor.current.add(id))
+    reload()
+    myRooms.reload()
+  }, [presence.present, room, reload, myRooms])
+
+  const statuses = room
+    ? seatStatuses(
+        room.members,
+        meId,
+        presence.present,
+        presence.myStatus,
+        presence.connection,
+        now,
+      )
+    : {}
+  const onlineCount = Object.values(statuses).filter((x) => x.status !== 'offline').length
+  const focusCount = Object.values(statuses).filter((x) => x.status === 'focus').length
 
   return (
     <div className="min-h-dvh">
@@ -138,16 +177,30 @@ export function RoomPage() {
                 aria-labelledby="hall-title"
                 className="flex flex-col rounded-xl border border-line bg-surface"
               >
-                <header className="flex items-center justify-between border-b border-line px-5 py-3">
-                  <h2 id="hall-title" className="text-[15px] font-semibold text-ink">
-                    열람실
-                  </h2>
-                  <p className="tabular text-[13px] text-ink-muted">
-                    {room.members.length}명 입장 · 빈자리 {room.maxMembers - room.members.length}
-                  </p>
+                <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-2.5">
+                  <div className="flex items-baseline gap-3">
+                    <h2 id="hall-title" className="text-[15px] font-semibold text-ink">
+                      열람실
+                    </h2>
+                    <p className="tabular text-[13px] text-ink-muted" aria-live="polite">
+                      {presence.connection === 'live' ? (
+                        <>
+                          <span className="font-semibold text-lamp-ink">
+                            {focusCount}명 집중 중
+                          </span>{' '}
+                          · {onlineCount}명 접속
+                        </>
+                      ) : presence.connection === 'error' ? (
+                        '실시간 연결이 끊겼어요. 다시 연결하는 중…'
+                      ) : (
+                        '연결하는 중…'
+                      )}
+                    </p>
+                  </div>
+                  <StatusPicker value={presence.chosen} onChange={presence.setStatus} />
                 </header>
                 <div className="grid flex-1 grid-cols-2 content-start gap-3 bg-ground/60 p-4 sm:grid-cols-4">
-                  {toSeats(room.members, room.maxMembers, meId).map((s) => (
+                  {toSeats(room.members, room.maxMembers, meId, statuses).map((s) => (
                     <Carrel key={s.no} seat={s} />
                   ))}
                 </div>
@@ -182,6 +235,7 @@ export function RoomPage() {
               memberCount={room.members.length}
               onSaved={() => {
                 toast.success('방 설정을 바꿨어요')
+                notifyMembersChanged()
                 refreshAll()
               }}
             />
@@ -193,30 +247,35 @@ export function RoomPage() {
                   leave: async () => {
                     const error = await leaveRoom(room.id, meId)
                     if (error) return error
+                    notifyMembersChanged()
                     toast.success('방에서 나왔어요')
                     navigate('/', { replace: true })
                   },
                   delete: async () => {
                     const error = await deleteRoom(room.id)
                     if (error) return error
+                    notifyMembersChanged()
                     toast.success('방을 삭제했어요')
                     navigate('/', { replace: true })
                   },
                   regenerate: async () => {
                     const error = await regenerateInviteCode(room.id)
                     if (error) return error
+                    notifyMembersChanged()
                     toast.success('초대 코드를 새로 만들었어요')
                     reload()
                   },
                   kick: async (member) => {
                     const error = await kickMember(room.id, member.userId)
                     if (error) return error
+                    notifyMembersChanged()
                     toast.success(`${member.nickname}님을 내보냈어요`)
                     refreshAll()
                   },
                   transfer: async (member) => {
                     const error = await transferOwnership(room.id, member.userId)
                     if (error) return error
+                    notifyMembersChanged()
                     toast.success(`${member.nickname}님이 이제 방장이에요`)
                     refreshAll()
                   },
@@ -284,19 +343,57 @@ function confirmProps(c: Confirm, roomName: string, h: Handlers) {
 }
 
 /** 멤버를 좌석 번호 순서대로 앉히고, 남은 정원은 빈자리로 채운다. */
-function toSeats(members: RoomMember[], maxMembers: number, meId: string): CarrelSeat[] {
+function toSeats(
+  members: RoomMember[],
+  maxMembers: number,
+  meId: string,
+  statuses: Record<string, { status?: SeatStatus; note?: string }>,
+): CarrelSeat[] {
   const taken: CarrelSeat[] = members.map((m, i) => ({
     kind: 'taken',
     no: i + 1,
     nickname: m.nickname,
     isOwner: m.role === 'owner',
     isMe: m.userId === meId,
+    status: statuses[m.userId]?.status,
+    note: statuses[m.userId]?.note,
   }))
   const empty: CarrelSeat[] = Array.from(
     { length: Math.max(0, maxMembers - members.length) },
     (_, i) => ({ kind: 'empty', no: members.length + i + 1 }),
   )
   return [...taken, ...empty]
+}
+
+/**
+ * 멤버별 좌석 상태. 내 상태는 채널을 거치지 않고 바로 반영한다.
+ * 연결 전에는 상태를 모르므로 비워 두고, 연결된 뒤 채널에 없는 멤버는 미접속이다.
+ */
+function seatStatuses(
+  members: RoomMember[],
+  meId: string,
+  present: Record<string, PresenceInfo>,
+  myStatus: PresenceStatus,
+  connection: 'connecting' | 'live' | 'error',
+  now: number,
+) {
+  const out: Record<string, { status?: SeatStatus; note?: string }> = {}
+  for (const m of members) {
+    const info: PresenceInfo | undefined =
+      m.userId === meId
+        ? { status: myStatus, since: present[meId]?.since ?? now }
+        : present[m.userId]
+    if (info) {
+      const minutes = Math.floor((now - info.since) / 60_000)
+      out[m.userId] = {
+        status: info.status,
+        note: info.status === 'away' ? (minutes < 1 ? '방금' : `${minutes}분`) : undefined,
+      }
+    } else {
+      out[m.userId] = { status: connection === 'live' ? 'offline' : undefined }
+    }
+  }
+  return out
 }
 
 function NotFound({ error, onRetry }: { error: boolean; onRetry: () => void }) {
