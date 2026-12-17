@@ -189,6 +189,8 @@ study-room/
 - `create_room(name)`: rooms, room_members(owner), room_timers를 한 트랜잭션에서 생성한다.
 - `join_room_by_code(code)`: 코드로 방을 찾고 정원을 확인한 뒤 member로 추가한다. 비멤버는 RLS 때문에 rooms를 볼 수 없어서 이 함수로만 입장한다.
 - `regenerate_invite_code(room_id)`: 방장만 실행할 수 있다.
+- 한 사용자가 참여할 수 있는 방은 최대 10개다 (무료 티어 보호). 초대 코드는 대소문자·하이픈·공백을 가리지 않는다.
+- RPC 오류는 message에 고정 코드(`NOT_AUTHENTICATED`, `INVALID_NAME`, `INVALID_CAPACITY`, `ROOM_LIMIT`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `NOT_OWNER`)를 넣고, 화면에서 한국어 문장으로 바꾼다.
 - `timer_*`: 방장만 실행할 수 있고, 시각은 `now()`로 기록한다.
 - `server_now()`: 시계 오차 보정용.
 - `consume_ai_quota(user_id, limit)` / `refund_ai_quota(user_id)`: **anon과 authenticated의 execute 권한을 revoke**하고 service role만 호출한다. `insert … on conflict do update set count = count + 1 where count < limit returning count`로 원자적으로 차감한다.

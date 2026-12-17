@@ -120,7 +120,25 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      create_room: {
+        Args: { p_max_members?: number; p_name: string }
+        Returns: {
+          created_at: string
+          id: string
+          invite_code: string
+          max_members: number
+          name: string
+          owner_id: string
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'rooms'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      join_room_by_code: { Args: { p_code: string }; Returns: string }
+      regenerate_invite_code: { Args: { p_room_id: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never
