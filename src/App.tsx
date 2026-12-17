@@ -1,14 +1,39 @@
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { RoomPreview } from '@/design/RoomPreview'
+import { AuthProvider } from '@/features/auth/AuthProvider'
+import { GuestOnly, RequireAuth } from '@/features/auth/guards'
+import { AuthPage } from '@/pages/AuthPage'
+import { LobbyPage } from '@/pages/LobbyPage'
 
-// 화면 라우팅은 #5에서 붙인다. 그 전까지는 디자인 시스템 미리보기를 보여준다.
+const router = createBrowserRouter([
+  {
+    element: <GuestOnly />,
+    children: [
+      { path: '/login', element: <AuthPage mode="login" /> },
+      { path: '/signup', element: <AuthPage mode="signup" /> },
+    ],
+  },
+  {
+    element: <RequireAuth />,
+    children: [
+      { path: '/', element: <LobbyPage /> },
+      // 디자인 시스템 확인용 방 화면 (예시 데이터). 실제 방 화면이 생기면 없앤다.
+      { path: '/preview', element: <RoomPreview /> },
+    ],
+  },
+  { path: '*', element: <Navigate to="/" replace /> },
+])
+
 function App() {
   return (
-    <TooltipProvider>
-      <RoomPreview />
-      <Toaster position="top-center" />
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <RouterProvider router={router} />
+        <Toaster position="top-center" />
+      </TooltipProvider>
+    </AuthProvider>
   )
 }
 

@@ -3,6 +3,10 @@
 @import 'shadcn/tailwind.css';
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 
+/* 밝은 테마 하나만 쓴다. OS가 다크 모드여도 shadcn 컴포넌트의 dark: 스타일이 켜지지 않게,
+   dark 변형은 .dark 클래스가 있을 때만 쓰도록 바꾼다 (이 앱은 .dark를 붙이지 않는다). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * StudyRoom 디자인 토큰: "독서실 좌석 · 와인색 칸막이"
  * - 와인(wine): 헤더와 좌석 칸막이. 브랜드 색.
@@ -104,6 +108,7 @@
   }
   html {
     @apply font-sans;
+    color-scheme: light;
     -webkit-font-smoothing: antialiased;
   }
   body {

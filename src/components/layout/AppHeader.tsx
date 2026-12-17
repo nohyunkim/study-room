@@ -1,4 +1,13 @@
-import { ChevronDown, Plus } from 'lucide-react'
+import { ChevronDown, LogOut, Plus } from 'lucide-react'
+import { Link } from 'react-router'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 
 export type HeaderRoom = {
@@ -10,12 +19,24 @@ export type HeaderRoom = {
 }
 
 /** 와인색 헤더: 브랜드, 내 방 탭, 계정. 칸막이 색을 화면 맨 위에 둬서 서비스 정체성을 드러낸다. */
-export function AppHeader({ rooms, nickname }: { rooms: HeaderRoom[]; nickname: string }) {
+export function AppHeader({
+  rooms,
+  nickname,
+  email,
+  onSignOut,
+}: {
+  rooms: HeaderRoom[]
+  /** 불러오는 중이면 null */
+  nickname: string | null
+  email?: string
+  onSignOut?: () => void
+}) {
+  const name = nickname ?? ''
   return (
     <header className="bg-wine-700 text-white">
       <div className="mx-auto flex h-[72px] max-w-[1400px] items-center gap-3 px-4 sm:gap-6 sm:px-8">
-        <a
-          href="/"
+        <Link
+          to="/"
           className="flex shrink-0 items-center gap-2.5 rounded-md"
           aria-label="StudyRoom 홈"
         >
@@ -23,7 +44,7 @@ export function AppHeader({ rooms, nickname }: { rooms: HeaderRoom[]; nickname: 
           <span className="text-[19px] font-extrabold tracking-[-0.02em] sm:text-[21px]">
             StudyRoom
           </span>
-        </a>
+        </Link>
 
         <nav
           aria-label="내 방"
@@ -55,16 +76,29 @@ export function AppHeader({ rooms, nickname }: { rooms: HeaderRoom[]; nickname: 
           </a>
         </nav>
 
-        <button
-          className="flex shrink-0 items-center gap-2 rounded-lg px-1.5 py-1.5 text-[14px] font-medium hover:bg-wine-800 sm:px-2"
-          aria-label={`내 계정: ${nickname}`}
-        >
-          <span className="grid size-8 place-items-center rounded-full bg-wine-100 text-[13px] font-bold text-wine-900">
-            {nickname.slice(0, 1)}
-          </span>
-          <span className="hidden sm:inline">{nickname}</span>
-          <ChevronDown className="hidden size-4 text-wine-200 sm:block" aria-hidden />
-        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className="flex shrink-0 items-center gap-2 rounded-lg px-1.5 py-1.5 text-[14px] font-medium hover:bg-wine-800 data-[state=open]:bg-wine-800 sm:px-2"
+            aria-label={name ? `내 계정: ${name}` : '내 계정'}
+          >
+            <span className="grid size-8 place-items-center rounded-full bg-wine-100 text-[13px] font-bold text-wine-900">
+              {name.slice(0, 1)}
+            </span>
+            <span className="hidden sm:inline">{name}</span>
+            <ChevronDown className="hidden size-4 text-wine-200 sm:block" aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-52">
+            <DropdownMenuLabel className="font-normal">
+              <p className="truncate text-[14px] font-semibold text-ink">{name}</p>
+              {email && <p className="truncate text-[13px] text-ink-muted">{email}</p>}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onSignOut} disabled={!onSignOut}>
+              <LogOut />
+              로그아웃
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   )
