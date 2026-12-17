@@ -199,6 +199,8 @@ study-room/
 **Realtime 채널 권한**
 - 채널 `room:{room_id}`는 **private 채널**로 만든다. `realtime.messages`에 RLS를 걸어 `is_room_member`인 사용자만 Presence에 참여할 수 있게 한다.
 - `postgres_changes`(room_timers)에는 테이블 RLS가 그대로 적용된다.
+- 같은 채널로 멤버 구성 변경 알림(Broadcast `members_changed`)도 보낸다. 받은 화면은 멤버 목록을 다시 불러온다.
+- 클라우드 프로젝트에서는 Realtime 설정의 public 채널 허용을 끈다 (#6). private 채널만 쓰므로 영향이 없다.
 
 ---
 
@@ -271,7 +273,7 @@ study-room/
 - **#20** `generate-quiz` Edge Function (로컬 실행, 로컬 secrets 설정)
 - **#21** 퀴즈 화면 (생성, 풀기, 남은 횟수 표시, 429 처리)
 - **#22** 에러·로딩 상태 정리, 모바일 레이아웃 점검
-- **#6** 클라우드 Supabase 프로젝트로 이전(`supabase db push`, secrets), Cloudflare Pages 배포 (`_redirects`, 환경변수). 무료 프로젝트 자리가 생기면 진행
+- **#6** 클라우드 Supabase 프로젝트로 이전(`supabase db push`, secrets), Cloudflare Pages 배포 (`_redirects`, 환경변수), Realtime public 채널 허용 끄기. 무료 프로젝트 자리가 생기면 진행
 - **#23** README 작성 (전체를 한 번에), 최종 배포
 
 ---
