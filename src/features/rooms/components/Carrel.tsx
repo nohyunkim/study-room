@@ -6,7 +6,8 @@ export type CarrelSeat =
       kind: 'taken'
       no: number
       nickname: string
-      status: PresenceStatus
+      /** 실시간 상태. 아직 모르면(접속 정보 없음) 비워 두고, 그때는 스탠드를 끄고 상태 줄을 숨긴다 */
+      status?: PresenceStatus
       isOwner?: boolean
       isMe?: boolean
       note?: string
@@ -21,6 +22,7 @@ const seatNo = (no: number) => String(no).padStart(2, '0')
  * - 집중 중: 스탠드가 켜지고 빛줄기가 펼친 책 위로 떨어진다.
  * - 휴식 중: 스탠드는 꺼지고 머그컵이 놓인다.
  * - 자리비움: 스탠드는 꺼지고 덮인 책만 남는다.
+ * - 상태 없음: 스탠드가 꺼진 빈 책상.
  */
 export function Carrel({ seat }: { seat: CarrelSeat }) {
   if (seat.kind === 'empty') {
@@ -36,12 +38,12 @@ export function Carrel({ seat }: { seat: CarrelSeat }) {
   }
 
   const lit = seat.status === 'focus'
-  const { label, icon: Icon } = PRESENCE_STATUS[seat.status]
+  const info = seat.status ? PRESENCE_STATUS[seat.status] : null
 
   return (
     <figure
       className="relative flex aspect-[1/1] sm:aspect-[5/6] flex-col overflow-hidden rounded-lg bg-wine-800 shadow-[0_3px_8px_-3px_rgb(47_21_28/0.45)]"
-      aria-label={`${seatNo(seat.no)}번 ${seat.nickname}${seat.isMe ? '(나)' : ''}, ${label}`}
+      aria-label={`${seatNo(seat.no)}번 ${seat.nickname}${seat.isMe ? '(나)' : ''}${info ? `, ${info.label}` : ''}`}
     >
       {/* 뒷판: 좌석 번호판과 스탠드 */}
       <div className="relative z-10 flex h-[30%] items-start justify-between bg-wine-700 pt-2 pr-1 pl-2.5">
@@ -75,21 +77,25 @@ export function Carrel({ seat }: { seat: CarrelSeat }) {
         )}
 
         <div className="relative flex flex-1 items-center justify-center pt-2">
-          <DeskItem status={seat.status} />
+          {seat.status && <DeskItem status={seat.status} />}
         </div>
 
         <div className="relative">
           <p className="truncate text-[15px] font-semibold text-ink">{seat.nickname}</p>
-          <p
-            className={cn(
-              'mt-0.5 flex items-center gap-1 text-[13px] font-medium',
-              lit ? 'text-lamp-ink' : 'text-ink-muted',
-            )}
-          >
-            <Icon className="size-3.5 shrink-0" aria-hidden />
-            {label}
-            {seat.note && <span className="tabular font-normal text-ink-muted">· {seat.note}</span>}
-          </p>
+          {info && (
+            <p
+              className={cn(
+                'mt-0.5 flex items-center gap-1 text-[13px] font-medium',
+                lit ? 'text-lamp-ink' : 'text-ink-muted',
+              )}
+            >
+              <info.icon className="size-3.5 shrink-0" aria-hidden />
+              {info.label}
+              {seat.note && (
+                <span className="tabular font-normal text-ink-muted">· {seat.note}</span>
+              )}
+            </p>
+          )}
         </div>
       </div>
     </figure>
