@@ -27,6 +27,7 @@
     "radix-ui": "^1.9.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-router": "^7.18.8",
     "shadcn": "^4.24.1",
     "sonner": "^2.0.8",
     "tailwindcss": "^4.3.5",

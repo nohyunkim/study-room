@@ -3,6 +3,8 @@ import { Copy, PenLine, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { AppHeader, type HeaderRoom } from '@/components/layout/AppHeader'
 import { Button } from '@/components/ui/button'
+import { signOut } from '@/features/auth/signOut'
+import { useSession } from '@/features/auth/session'
 import { Carrel, type CarrelSeat } from '@/features/rooms/components/Carrel'
 import { TimerPanel } from '@/features/timer/components/TimerPanel'
 import { TodaySummary } from '@/features/timer/components/TodaySummary'
@@ -28,12 +30,18 @@ const seats: CarrelSeat[] = [
 export function RoomPreview() {
   const focusing = seats.filter((s) => s.kind === 'taken' && s.status === 'focus').length
   const taken = seats.filter((s) => s.kind === 'taken').length
+  const { session } = useSession()
   const [running, setRunning] = useState(true)
   const [phase, setPhase] = useState<'focus' | 'break'>('focus')
 
   return (
     <div className="min-h-dvh">
-      <AppHeader rooms={rooms} nickname="민트초코" />
+      <AppHeader
+        rooms={rooms}
+        nickname="민트초코"
+        email={session?.user.email}
+        onSignOut={signOut}
+      />
 
       <main className="mx-auto flex max-w-[1400px] flex-col gap-4 px-4 py-5 sm:gap-5 sm:px-8 sm:py-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
