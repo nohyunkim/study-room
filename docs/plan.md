@@ -173,12 +173,13 @@ study-room/
 - `is_room_owner(room_id uuid) → boolean`
 
 > room_members 정책 안에서 room_members를 다시 조회하면 무한 재귀가 생기므로 헬퍼 함수로 우회한다.
+> 헬퍼는 API에 노출되지 않는 `private` 스키마에 둔다 (`private.is_room_member` 등). 같은 방 멤버 프로필 조회는 `private.shares_room_with(user_id)`로 확인한다.
 
 | 테이블 | SELECT | INSERT | UPDATE | DELETE |
 |--------|--------|--------|--------|--------|
 | profiles | 본인, 또는 같은 방 멤버 | (트리거) | 본인 | ✗ |
 | rooms | `is_room_member(id)` | ✗ → RPC `create_room` | `is_room_owner(id)` (name, max_members만) | `is_room_owner(id)` |
-| room_members | `is_room_member(room_id)` | ✗ → RPC `join_room_by_code` | ✗ | 본인(나가기). 방장은 다른 멤버 강퇴만 가능 |
+| room_members | `is_room_member(room_id)` | ✗ → RPC `join_room_by_code` | ✗ | 멤버 본인(나가기). 방장은 다른 멤버 강퇴만 가능, 방장은 나가지 않고 방을 삭제 |
 | room_timers | `is_room_member(room_id)` | ✗ (create_room에서 생성) | ✗ → RPC (방장만) | ✗ (cascade) |
 | study_logs | 본인 | 본인 (`user_id = auth.uid()`) | 본인 | 본인 |
 | quizzes | 본인 | ✗ (Edge Function, service role) | ✗ | 본인 |
