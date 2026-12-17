@@ -40,7 +40,7 @@ React + TypeScript + Vite + Supabase, Cloudflare Pages 배포. 전체 계획은 
 - 스키마 변경은 `supabase/migrations/`의 SQL 파일로만 한다. 대시보드에서 직접 바꾸지 않는다.
 
 ## 디자인
-- 기준 문서: `PRODUCT.md`(누가·왜 쓰는지), `DESIGN.md`(색·서체·컴포넌트 규칙), `.impeccable/surfaces/`(화면별 방향). UI 작업 전에 읽고, 화면을 만들거나 다듬을 때는 impeccable 스킬을 쓴다.
+- 기준 문서: `PRODUCT.md`(누가·왜 쓰는지), `DESIGN.md`(색·서체·컴포넌트 규칙), `.impeccable/surfaces/`(화면별 방향, 로컬 전용). UI 작업 전에 읽고, 화면을 만들거나 다듬을 때는 impeccable 스킬을 쓴다.
 - 방향: "독서실 좌석 · 와인색 칸막이". 밝은 테마 하나만 쓴다. 초록·청록·파랑·크림 계열은 쓰지 않는다 (다른 프로젝트와 겹침).
 - 색은 `src/index.css`의 토큰(`wine-*`, `lamp*`, `ink*`, `line*`, `ground`, `surface`)만 쓴다. 컴포넌트에 hex를 직접 쓰지 않는다 (SVG 일러스트 내부는 예외).
 - 스탠드색(`lamp`)은 "집중 중"과 진행 표시에만 쓴다. 장식용으로 쓰지 않는다.

@@ -35,3 +35,9 @@ Thumbs.db
 .claude/settings.local.json
 .taste-skill/
 .playwright-mcp/
+
+# 로컬 개발 도구 (스킬·MCP·디자인 작업 파일): 앱 실행에 필요 없어서 저장소에 올리지 않는다
+.claude/
+skills-lock.json
+.mcp.json
+.impeccable/
