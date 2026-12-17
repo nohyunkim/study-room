@@ -139,6 +139,10 @@ export type Database = {
       }
       join_room_by_code: { Args: { p_code: string }; Returns: string }
       regenerate_invite_code: { Args: { p_room_id: string }; Returns: string }
+      transfer_ownership: {
+        Args: { p_new_owner_id: string; p_room_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
