@@ -4,7 +4,7 @@ React + TypeScript + Vite + Supabase, Cloudflare Pages 배포. 전체 계획은 
 
 ## 보안 (반드시 지킴)
 - **비밀키는 절대 코드에 넣지 않는다.** API 키, service role 키, 토큰을 소스·테스트·문서·커밋 메시지 어디에도 쓰지 않는다.
-- 프론트에는 `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`만 둔다. `AI_API_KEY`와 `SUPABASE_SERVICE_ROLE_KEY`는 `supabase secrets`에만 두고 Edge Function 안에서만 읽는다. 비밀값에 `VITE_` 접두사를 붙이지 않는다.
+- 프론트에는 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`만 둔다. `AI_API_KEY`와 `SUPABASE_SERVICE_ROLE_KEY`는 `supabase secrets`에만 두고 Edge Function 안에서만 읽는다. 비밀값에 `VITE_` 접두사를 붙이지 않는다.
 - **`.env` 파일은 커밋하지 않는다.** `.env.example`에 키 이름만 적는다. 커밋 전에 `git status`로 `.env*` 파일이 스테이징되지 않았는지 확인한다.
 - 새 테이블은 만들 때 RLS를 켜고 정책도 같은 마이그레이션에 넣는다.
 
@@ -49,4 +49,11 @@ React + TypeScript + Vite + Supabase, Cloudflare Pages 배포. 전체 계획은 
 - `npm run typecheck`: TypeScript 검사만
 - `npm run format` / `npm run format:check`: Prettier 적용 / 확인
 - PR 올리기 전에 `npm run lint && npm run format:check && npm run build`가 통과해야 한다.
-- Supabase 명령은 #3 이슈에서 추가한다.
+
+### Supabase (로컬, Docker Desktop이 켜져 있어야 함)
+- `npm run db:start` / `npm run db:stop`: 로컬 Supabase 시작 / 중지
+- `npm run db:status`: 접속 주소와 로컬 키 확인 (Studio: http://127.0.0.1:54323)
+- `npm run db:reset`: DB를 지우고 `supabase/migrations/`를 처음부터 다시 적용
+- `npm run db:types`: DB 스키마로 `src/types/database.ts` 재생성. 마이그레이션을 바꾸면 반드시 실행한다
+- 새 마이그레이션: `npx supabase migration new <이름>`
+- Supabase MCP는 로컬 DB에 **읽기 전용**으로 연결되어 있다. 스키마 변경은 MCP가 아니라 마이그레이션 파일로 한다.

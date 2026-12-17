@@ -19,3 +19,8 @@
 - 무엇을: Vite react-ts 템플릿으로 프로젝트를 만들고 oxlint, Prettier, strict TS, `.env.example`, 기본 npm 스크립트를 설정했다. 데모 화면과 README는 가져오지 않았다.
 - 왜: 이후 이슈에서 바로 기능 코드를 쓸 수 있도록 검사·빌드 명령을 먼저 갖추려고.
 - 겪은 문제: 최신 Vite 템플릿은 ESLint 대신 oxlint를 쓴다. 같은 역할이라 그대로 썼다. oxlint가 `.claude` 스킬 파일까지 검사해서 제외했고, tsconfig에 `strict`가 명시되지 않아 직접 켰다.
+
+## [#3] 로컬 Supabase 연결 (2026-12-17)
+- 무엇을: Supabase CLI로 Docker 위에 로컬 Supabase를 띄우고 `lib/supabase.ts`, DB 타입 생성 스크립트, 읽기 전용 Supabase MCP를 설정했다. 회원가입·로그인이 되는 것까지 확인했다.
+- 왜: 무료 플랜 활성 프로젝트 한도(계정당 2개)가 다른 프로젝트로 차 있어서, 개발은 로컬에서 하고 배포(#6)는 마지막으로 미뤘다. 스키마를 마이그레이션 파일로만 관리하면 나중에 클라우드로 그대로 옮길 수 있다.
+- 겪은 문제: `main`을 받아온 뒤 Windows 줄바꿈(CRLF) 때문에 Prettier 검사가 실패해서 `.gitattributes`로 전체 LF를 고정했다. Supabase가 anon key 대신 publishable key를 권장해서 환경변수 이름을 `VITE_SUPABASE_PUBLISHABLE_KEY`로 바꿨다.
