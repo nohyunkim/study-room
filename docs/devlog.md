@@ -9,3 +9,8 @@
 - 무엇을: 디자인 스킬 3종(design-taste-frontend, emil-design-eng, impeccable)과 Playwright MCP를 프로젝트 범위로 설치했다.
 - 왜: UI 작업 때 디자인 기준을 일정하게 유지하고, 브라우저에서 직접 화면을 확인하려고.
 - 겪은 문제: `claude` CLI가 PATH에 없어서 `.mcp.json`을 직접 작성했다. Windows의 CRLF 변환 때문에 sh 런처가 깨질 수 있어서 `.gitattributes`로 LF를 고정했다.
+
+## [#1] GitHub 이슈·브랜치·PR 작업 흐름 설정 (2026-12-17)
+- 무엇을: gh CLI를 설치하고 CLAUDE.md에 "이슈 → 브랜치 → PR → 사용자가 병합" 규칙을 넣었다. plan.md의 이슈 22개를 GitHub Issue(#2~#23)로 만들고 주차 라벨을 붙였다.
+- 왜: `main`에 직접 커밋하는 대신 변경마다 리뷰할 수 있는 단위를 남기고, 진행 상황을 GitHub에서 한눈에 보려고.
+- 겪은 문제: 이 작업용 이슈가 #1을 차지해서 plan.md 번호를 하나씩 밀었다. 백그라운드로 띄운 gh 로그인이 승인되지 않아서 사용자 터미널에서 직접 로그인했다.

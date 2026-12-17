@@ -13,7 +13,7 @@ React + TypeScript + Vite + Supabase, Cloudflare Pages 배포. 전체 계획은 
 - **이슈가 끝날 때마다 커밋한다.** 커밋 메시지 형식: `[#번호] 한 줄 요약`
 - **이슈가 끝날 때마다 `docs/devlog.md`에 2~3줄을 추가한다.** 무엇을 했는지, 왜 그렇게 했는지, 겪은 문제를 적는다 (아래 형식 참고). devlog는 같은 커밋에 포함한다.
 - **이슈가 끝나면 변경한 내용을 3줄로 요약해서 보고한다.**
-- README는 모든 기능을 마친 뒤 마지막 이슈(#22)에서 한 번에 작성한다. 그 전에는 만들거나 고치지 않는다.
+- README는 모든 기능을 마친 뒤 마지막 이슈(#23)에서 한 번에 작성한다. 그 전에는 만들거나 고치지 않는다.
 
 ### devlog 형식
 ```
@@ -22,6 +22,14 @@ React + TypeScript + Vite + Supabase, Cloudflare Pages 배포. 전체 계획은 
 - 왜: …
 - 겪은 문제: … (없으면 "없음")
 ```
+
+### GitHub 흐름 (gh CLI 사용)
+1. **시작:** 이슈 번호는 GitHub Issue 번호와 같다. 최신 `main`에서 `issue/<번호>-<짧은-영문-설명>` 브랜치를 만든다 (예: `issue/2-vite-setup`).
+2. **작업:** 커밋과 devlog를 그 브랜치에 쌓고 `git push -u origin <브랜치>`로 올린다.
+3. **마무리:** `gh pr create --base main`으로 PR을 만든다. 제목은 `[#번호] 요약`, 본문에는 3줄 요약, 확인 방법, `Closes #번호`를 넣는다.
+4. **병합은 사용자가 한다.** Claude는 PR을 merge하지 않고, `main`에 직접 push하지 않는다.
+5. 다음 이슈는 PR이 병합된 뒤 `main`을 pull한 상태에서 시작한다.
+6. 계획에 없던 작업이 생기면 `gh issue create`로 새 이슈를 만들고 같은 흐름을 따른다.
 
 ## 설계 규칙
 - **무료 티어 안에서만** 만든다. 유료 기능이 필요해 보이면 구현하지 말고 먼저 묻는다.
@@ -35,4 +43,4 @@ React + TypeScript + Vite + Supabase, Cloudflare Pages 배포. 전체 계획은 
 - 핵심만 테스트한다: `timerMath`, `quizSchema` (Vitest), RLS·쿼터 (pgTAP). 나머지는 브라우저 두 개로 수동 확인한다.
 
 ## 명령어
-(#1, #2 이슈에서 채움)
+(#2, #3 이슈에서 채움)

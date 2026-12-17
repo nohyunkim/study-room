@@ -232,39 +232,39 @@ study-room/
 
 ## 8. 4주 작업 순서
 
-이슈 번호는 GitHub Issue 번호와 맞춘다. 이슈 하나 = 커밋 1개 이상 + devlog 한 줄.
+이슈 번호는 GitHub Issue 번호와 같다 (#1은 작업 흐름 설정에 사용). 이슈 하나 = 브랜치 하나 + PR 하나 + devlog 기록.
 
 ### 1주차: 기반 (가볍게)
-- **#1** Vite + React + TS 초기화, ESLint/Prettier, `.gitignore`, `.env.example`
-- **#2** Supabase 프로젝트 연결, `supabase/` 초기화, `lib/supabase.ts`
-- **#3** profiles 테이블, 가입 트리거, RLS
-- **#4** 로그인·회원가입·로그아웃 화면, 세션 가드 라우팅
-- **#5** Cloudflare Pages 첫 배포 (`_redirects`, 환경변수 설정)
+- **#2** Vite + React + TS 초기화, ESLint/Prettier, `.gitignore`, `.env.example`
+- **#3** Supabase 프로젝트 연결, `supabase/` 초기화, `lib/supabase.ts`
+- **#4** profiles 테이블, 가입 트리거, RLS
+- **#5** 로그인·회원가입·로그아웃 화면, 세션 가드 라우팅
+- **#6** Cloudflare Pages 첫 배포 (`_redirects`, 환경변수 설정)
 
 > 목표: 배포된 URL에서 로그인까지 된다.
 
 ### 2주차: 방과 실시간 참여자
-- **#6** rooms·room_members 테이블, 헬퍼 함수, RLS
-- **#7** `create_room`, `join_room_by_code`, `regenerate_invite_code` RPC
-- **#8** 로비 화면 (내 방 목록, 방 만들기, 코드로 입장)
-- **#9** 방 화면, 멤버 목록, 나가기·강퇴
-- **#10** private 채널 권한 설정, Presence로 참여자 상태 표시
-- **#11** pgTAP: 비멤버 조회 차단 테스트
+- **#7** rooms·room_members 테이블, 헬퍼 함수, RLS
+- **#8** `create_room`, `join_room_by_code`, `regenerate_invite_code` RPC
+- **#9** 로비 화면 (내 방 목록, 방 만들기, 코드로 입장)
+- **#10** 방 화면, 멤버 목록, 나가기·강퇴
+- **#11** private 채널 권한 설정, Presence로 참여자 상태 표시
+- **#12** pgTAP: 비멤버 조회 차단 테스트
 
 ### 3주차: 공유 타이머와 학습 기록
-- **#12** room_timers 테이블, timer RPC, `server_now()`
-- **#13** `timerMath.ts`와 Vitest 테스트
-- **#14** `useRoomTimer` (postgres_changes 구독, 시계 오차 보정), 타이머 UI (방장만 조작)
-- **#15** 타이머와 Presence 연동 (집중 중이면 상태 자동 표시)
-- **#16** study_logs 테이블, RLS, 기록 작성·목록 화면
+- **#13** room_timers 테이블, timer RPC, `server_now()`
+- **#14** `timerMath.ts`와 Vitest 테스트
+- **#15** `useRoomTimer` (postgres_changes 구독, 시계 오차 보정), 타이머 UI (방장만 조작)
+- **#16** 타이머와 Presence 연동 (집중 중이면 상태 자동 표시)
+- **#17** study_logs 테이블, RLS, 기록 작성·목록 화면
 
 ### 4주차: AI 퀴즈와 마무리
-- **#17** quizzes·ai_usage 테이블, 쿼터 함수, pgTAP 쿼터 테스트
-- **#18** `_shared/ai.ts` (Gemini 어댑터), `quizSchema.ts`와 테스트
-- **#19** `generate-quiz` Edge Function 배포, secrets 설정
-- **#20** 퀴즈 화면 (생성, 풀기, 남은 횟수 표시, 429 처리)
-- **#21** 에러·로딩 상태 정리, 모바일 레이아웃 점검
-- **#22** README 작성 (전체를 한 번에), 최종 배포
+- **#18** quizzes·ai_usage 테이블, 쿼터 함수, pgTAP 쿼터 테스트
+- **#19** `_shared/ai.ts` (Gemini 어댑터), `quizSchema.ts`와 테스트
+- **#20** `generate-quiz` Edge Function 배포, secrets 설정
+- **#21** 퀴즈 화면 (생성, 풀기, 남은 횟수 표시, 429 처리)
+- **#22** 에러·로딩 상태 정리, 모바일 레이아웃 점검
+- **#23** README 작성 (전체를 한 번에), 최종 배포
 
 ---
 
