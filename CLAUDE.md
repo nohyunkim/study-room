@@ -56,8 +56,9 @@ React + TypeScript + Vite + Supabase, Cloudflare Pages 배포. 전체 계획은 
 - `npm run build`: 타입 검사 후 프로덕션 빌드 (`dist/`)
 - `npm run lint`: oxlint 검사 (`.claude/`는 제외)
 - `npm run typecheck`: TypeScript 검사만
+- `npm test`: Vitest 단위 테스트 (`timerMath` 등). `npm run test:watch`는 저장할 때마다 다시 실행
 - `npm run format` / `npm run format:check`: Prettier 적용 / 확인
-- PR 올리기 전에 `npm run lint && npm run format:check && npm run build`가 통과해야 한다.
+- PR 올리기 전에 `npm run lint && npm run format:check && npm test && npm run build`가 통과해야 한다.
 
 ### Supabase (로컬, Docker Desktop이 켜져 있어야 함)
 - `npm run db:start` / `npm run db:stop`: 로컬 Supabase 시작 / 중지
