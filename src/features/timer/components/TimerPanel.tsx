@@ -121,7 +121,7 @@ export function TimerPanel(p: TimerPanelProps) {
       </div>
 
       {p.canControl ? (
-        <div className="flex flex-wrap gap-2 px-5 pt-4 pb-5">
+        <div className="flex flex-wrap gap-1.5 px-5 pt-4 pb-5 sm:gap-2">
           {p.view === 'finished' ? (
             <Button size="lg" className="h-10 px-4" onClick={p.onSkip} disabled={p.pending}>
               <Play />
@@ -154,7 +154,7 @@ export function TimerPanel(p: TimerPanelProps) {
             <Button
               size="lg"
               variant="ghost"
-              className="h-10 px-3 text-ink-muted"
+              className="h-10 px-2.5 text-ink-muted sm:px-3"
               onClick={p.onReset}
               disabled={p.pending}
               aria-label="초기화"

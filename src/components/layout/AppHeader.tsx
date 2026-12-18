@@ -41,10 +41,11 @@ export function AppHeader({
   const name = nickname ?? ''
   return (
     <header className="bg-wine-700 text-white">
-      <div className="mx-auto flex h-[72px] max-w-[1400px] items-center gap-3 px-4 sm:gap-6 sm:px-8">
+      {/* 좁은 화면: 1줄 브랜드·기록·계정, 2줄 방 탭. 넓은 화면: 한 줄 */}
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-2 px-4 sm:h-[72px] sm:flex-nowrap sm:gap-6 sm:px-8">
         <Link
           to="/"
-          className="flex shrink-0 items-center gap-2.5 rounded-md"
+          className="mr-auto flex h-14 shrink-0 items-center gap-2.5 rounded-md sm:mr-0 sm:h-auto"
           aria-label="StudyRoom 홈"
         >
           <BrandMark />
@@ -53,40 +54,42 @@ export function AppHeader({
           </span>
         </Link>
 
-        <nav
-          aria-label="내 방"
-          className="-mb-px flex min-w-0 flex-1 gap-1 self-end overflow-x-auto [mask-image:linear-gradient(to_right,#000_80%,transparent)] [scrollbar-width:none] sm:[mask-image:none]"
-        >
-          {rooms.map((r) => (
-            <Link
-              key={r.id}
-              to={`/rooms/${r.id}`}
-              aria-current={r.active ? 'page' : undefined}
-              className={cn(
-                'flex shrink-0 items-center gap-2 rounded-t-lg px-4 py-3 text-[14px] font-medium transition-colors',
-                r.active ? 'bg-background text-ink' : 'text-wine-100 hover:bg-wine-800',
-              )}
-            >
-              <span className="max-w-[16ch] truncate">{r.name}</span>
-              {r.online !== undefined && r.capacity !== undefined && (
-                <span
-                  className={cn('tabular text-xs', r.active ? 'text-ink-muted' : 'text-wine-200')}
-                >
-                  {r.online}/{r.capacity}
-                </span>
-              )}
-            </Link>
-          ))}
-          {onCreateRoom && (
-            <button
-              type="button"
-              onClick={onCreateRoom}
-              className="flex shrink-0 items-center gap-1 rounded-t-lg px-3 py-3 text-[14px] text-wine-100 hover:bg-wine-800"
-            >
-              <Plus className="size-4" aria-hidden />방 만들기
-            </button>
-          )}
-        </nav>
+        {(rooms.length > 0 || onCreateRoom) && (
+          <nav
+            aria-label="내 방"
+            className="order-last -mx-4 -mb-px flex w-[calc(100%+2rem)] min-w-0 gap-1 self-end overflow-x-auto px-3 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] sm:order-none sm:mx-0 sm:w-auto sm:flex-1 sm:px-0 sm:[mask-image:none]"
+          >
+            {rooms.map((r) => (
+              <Link
+                key={r.id}
+                to={`/rooms/${r.id}`}
+                aria-current={r.active ? 'page' : undefined}
+                className={cn(
+                  'flex shrink-0 items-center gap-2 rounded-t-lg px-4 py-3 text-[14px] font-medium transition-colors',
+                  r.active ? 'bg-background text-ink' : 'text-wine-100 hover:bg-wine-800',
+                )}
+              >
+                <span className="max-w-[16ch] truncate">{r.name}</span>
+                {r.online !== undefined && r.capacity !== undefined && (
+                  <span
+                    className={cn('tabular text-xs', r.active ? 'text-ink-muted' : 'text-wine-200')}
+                  >
+                    {r.online}/{r.capacity}
+                  </span>
+                )}
+              </Link>
+            ))}
+            {onCreateRoom && (
+              <button
+                type="button"
+                onClick={onCreateRoom}
+                className="flex shrink-0 items-center gap-1 rounded-t-lg px-3 py-3 text-[14px] text-wine-100 hover:bg-wine-800"
+              >
+                <Plus className="size-4" aria-hidden />방 만들기
+              </button>
+            )}
+          </nav>
+        )}
 
         <Link
           to="/logs"

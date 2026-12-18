@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { DoorOpen, KeyRound, Plus, RotateCw } from 'lucide-react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/features/auth/signOut'
@@ -121,13 +121,6 @@ export function LobbyPage() {
             주세요.
           </p>
         )}
-
-        <Link
-          to="/preview"
-          className="self-start text-[13px] text-ink-muted underline underline-offset-4"
-        >
-          방 화면 디자인 미리보기
-        </Link>
       </main>
 
       <CreateRoomDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={reload} />

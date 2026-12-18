@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { isNetworkError, NETWORK_MESSAGE } from '@/lib/networkError'
 import { kstDayStart } from '@/lib/format'
 
 // 학습 기록 읽기·쓰기. 권한은 study_logs의 RLS(본인만)가 판단한다.
@@ -67,6 +68,7 @@ export function validateLog(input: StudyLogInput): string | null {
 }
 
 const SAVE_FAILED = '기록을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
+const saveFailed = (error: unknown) => (isNetworkError(error) ? NETWORK_MESSAGE : SAVE_FAILED)
 
 export async function createLog(input: StudyLogInput, roomId?: string) {
   const { error } = await supabase.from('study_logs').insert({
@@ -77,7 +79,7 @@ export async function createLog(input: StudyLogInput, roomId?: string) {
   })
   // 42501: 방에서 내보내진 뒤 그 방 이름으로 쓰려고 한 경우
   if (error?.code === '42501') return '이 방의 멤버가 아니라서 기록을 남길 수 없어요.'
-  return error ? SAVE_FAILED : null
+  return error ? saveFailed(error) : null
 }
 
 export async function updateLog(id: string, input: StudyLogInput) {
@@ -92,13 +94,16 @@ export async function updateLog(id: string, input: StudyLogInput) {
       { count: 'exact' },
     )
     .eq('id', id)
-  if (error) return SAVE_FAILED
+  if (error) return saveFailed(error)
   return count === 0 ? '이미 지워진 기록이에요. 목록을 새로고침해 주세요.' : null
 }
 
 export async function deleteLog(id: string) {
   const { error } = await supabase.from('study_logs').delete().eq('id', id)
-  return error ? '기록을 지우지 못했어요. 잠시 후 다시 시도해 주세요.' : null
+  if (!error) return null
+  return isNetworkError(error)
+    ? NETWORK_MESSAGE
+    : '기록을 지우지 못했어요. 잠시 후 다시 시도해 주세요.'
 }
 
 const PAGE_SIZE = 30

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { isNetworkError, NETWORK_MESSAGE } from '@/lib/networkError'
 import { supabase } from '@/lib/supabase'
 
 /** DB 제약과 같은 범위 (분) */
@@ -32,6 +33,7 @@ export function useDailyGoal(userId: string | undefined) {
         .from('profiles')
         .update({ daily_goal_min: minutes }, { count: 'exact' })
         .eq('id', userId)
+      if (isNetworkError(error)) return NETWORK_MESSAGE
       if (error || count === 0) return '목표를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
       setGoal({ userId, minutes })
       return null
