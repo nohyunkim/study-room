@@ -26,17 +26,20 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          daily_goal_min: number
           id: string
           nickname: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          daily_goal_min?: number
           id: string
           nickname: string
         }
         Update: {
           created_at?: string
+          daily_goal_min?: number
           id?: string
           nickname?: string
         }

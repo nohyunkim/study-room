@@ -1,20 +1,26 @@
 import type { ReactNode } from 'react'
+import { Pencil } from 'lucide-react'
 import { formatMinutes } from '@/lib/format'
 
 export type TodaySummaryProps = {
-  /** 오늘 남긴 학습 기록의 공부 시간 합계. 불러오는 중이면 null */
+  /** 오늘(한국 시간) 남긴 학습 기록의 공부 시간 합계. 불러오는 중이면 null */
   studiedMin: number | null
-  /** 오늘 남긴 기록 수 */
-  logCount?: number
-  /** 하루 목표 (#29). 없으면 목표 칸 대신 기록 수를 보여준다 */
-  goalMin?: number
+  /** 하루 목표(분). 불러오는 중이면 null */
+  goalMin: number | null
+  /** 있으면 목표 칸을 눌러 목표를 바꿀 수 있다 */
+  onEditGoal?: () => void
   /** 맨 아래에 붙는 줄 (예: 학습 기록 바로가기) */
   footer?: ReactNode
 }
 
-export function TodaySummary({ studiedMin, logCount, goalMin, footer }: TodaySummaryProps) {
+/** 오늘 내 공부 · 목표 달성률 · 목표까지 남은 시간 (3칸 통계 줄) */
+export function TodaySummary({ studiedMin, goalMin, onEditGoal, footer }: TodaySummaryProps) {
+  const loading = studiedMin === null || goalMin === null
   const studied = studiedMin ?? 0
-  const loading = studiedMin === null
+  const goal = goalMin ?? 0
+  const pct = goal > 0 ? Math.round((studied / goal) * 100) : 0
+  const left = Math.max(goal - studied, 0)
+  const goalLabel = goalMin === null ? '목표' : `목표 ${formatMinutes(goalMin)}`
 
   return (
     <section
@@ -24,45 +30,43 @@ export function TodaySummary({ studiedMin, logCount, goalMin, footer }: TodaySum
       <h2 id="today-title" className="sr-only">
         오늘 내 공부
       </h2>
-      {goalMin === undefined ? (
-        <div className="grid grid-cols-2 divide-x divide-line bg-wine-50/60" aria-busy={loading}>
-          <Stat label="오늘 내 공부" value={loading ? '–' : formatMinutes(studied)} />
-          <Stat label="오늘 남긴 기록" value={loading ? '–' : `${logCount ?? 0}개`} />
+      <div className="grid grid-cols-3 divide-x divide-line bg-wine-50/60" aria-busy={loading}>
+        <Stat label="오늘 내 공부" value={studiedMin === null ? '–' : formatMinutes(studied)} />
+        <div className="px-3 py-3.5 sm:px-5">
+          {onEditGoal && goalMin !== null ? (
+            <button
+              type="button"
+              onClick={onEditGoal}
+              aria-label={`하루 목표 바꾸기, 지금 ${formatMinutes(goalMin)}`}
+              className="-mx-1 -my-0.5 inline-flex items-center gap-1 rounded px-1 py-0.5 text-[12px] font-medium text-ink-muted hover:bg-wine-100 hover:text-ink"
+            >
+              {goalLabel}
+              <Pencil className="size-3" aria-hidden />
+            </button>
+          ) : (
+            <p className="text-[12px] font-medium text-ink-muted">{goalLabel}</p>
+          )}
+          <p className="tabular mt-0.5 text-lg font-bold text-ink sm:text-xl">
+            {loading ? '–' : `${pct}%`}
+          </p>
+          <div
+            className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-wine-100"
+            role="progressbar"
+            aria-label="오늘 목표 달성률"
+            aria-valuenow={loading ? undefined : Math.min(pct, 100)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full rounded-full bg-wine-700 transition-[width] duration-500 ease-out"
+              style={{ width: `${loading ? 0 : Math.min(pct, 100)}%` }}
+            />
+          </div>
         </div>
-      ) : (
-        <GoalStats studied={studied} goalMin={goalMin} />
-      )}
+        <Stat label="목표까지" value={loading ? '–' : left === 0 ? '달성!' : formatMinutes(left)} />
+      </div>
       {footer && <div className="border-t border-line">{footer}</div>}
     </section>
-  )
-}
-
-function GoalStats({ studied, goalMin }: { studied: number; goalMin: number }) {
-  const rate = goalMin > 0 ? studied / goalMin : 0
-  const pct = Math.round(rate * 100)
-  const left = Math.max(goalMin - studied, 0)
-  return (
-    <div className="grid grid-cols-3 divide-x divide-line bg-wine-50/60">
-      <Stat label="오늘 내 공부" value={formatMinutes(studied)} />
-      <div className="px-3 py-3.5 sm:px-5">
-        <p className="text-[12px] font-medium text-ink-muted">목표 {formatMinutes(goalMin)}</p>
-        <p className="tabular mt-0.5 text-lg font-bold text-ink sm:text-xl">{pct}%</p>
-        <div
-          className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-wine-100"
-          role="progressbar"
-          aria-label="오늘 목표 달성률"
-          aria-valuenow={pct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div
-            className="h-full rounded-full bg-wine-700"
-            style={{ width: `${Math.min(pct, 100)}%` }}
-          />
-        </div>
-      </div>
-      <Stat label="목표까지" value={left === 0 ? '달성!' : formatMinutes(left)} />
-    </div>
   )
 }
 
