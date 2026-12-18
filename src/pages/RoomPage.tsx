@@ -44,6 +44,8 @@ import {
   StudyLogDialog,
   type StudyLogTarget,
 } from '@/features/study-logs/components/StudyLogDialog'
+import { GoalDialog } from '@/features/study-logs/components/GoalDialog'
+import { useDailyGoal } from '@/features/study-logs/dailyGoal'
 import { useTodayStudy } from '@/features/study-logs/studyLogs'
 import { SharedTimer } from '@/features/timer/components/SharedTimer'
 import { TodaySummary } from '@/features/timer/components/TodaySummary'
@@ -73,6 +75,8 @@ export function RoomPage() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [logTarget, setLogTarget] = useState<StudyLogTarget | null>(null)
   const today = useTodayStudy(meId || undefined)
+  const goal = useDailyGoal(meId || undefined)
+  const [goalOpen, setGoalOpen] = useState(false)
 
   const isOwner = room?.ownerId === meId
   const refreshAll = () => {
@@ -225,14 +229,17 @@ export function RoomPage() {
 
               <TodaySummary
                 studiedMin={today.today?.minutes ?? null}
-                logCount={today.today?.count}
+                goalMin={goal.minutes}
+                onEditGoal={() => setGoalOpen(true)}
                 footer={
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
                     <Link
                       to="/logs"
-                      className="inline-flex items-center gap-0.5 text-[14px] font-semibold text-wine-700 underline-offset-4 hover:underline"
+                      className="tabular inline-flex items-center gap-0.5 text-[14px] font-semibold text-wine-700 underline-offset-4 hover:underline"
                     >
-                      내 기록 모두 보기
+                      {today.today
+                        ? `오늘 기록 ${today.today.count}개 · 모두 보기`
+                        : '내 기록 보기'}
                       <ChevronRight className="size-4" aria-hidden />
                     </Link>
                     <Button
@@ -321,6 +328,18 @@ export function RoomPage() {
                 today.reload()
               }}
             />
+            {goal.minutes !== null && (
+              <GoalDialog
+                open={goalOpen}
+                onOpenChange={setGoalOpen}
+                minutes={goal.minutes}
+                onSave={async (minutes) => {
+                  const error = await goal.save(minutes)
+                  if (!error) toast.success('하루 목표를 바꿨어요')
+                  return error
+                }}
+              />
+            )}
             <RoomSettingsDialog
               open={settingsOpen}
               onOpenChange={setSettingsOpen}

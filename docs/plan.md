@@ -89,6 +89,7 @@ study-room/
 |------|------|------|
 | id | uuid PK | `auth.users.id` 참조, on delete cascade |
 | nickname | text not null | 2~20자 |
+| daily_goal_min | int | 하루 목표 공부 시간(분), 기본 240, 30~720 (#29). 달성률은 오늘 학습 기록 합계로 계산 |
 | created_at | timestamptz | default now() |
 
 가입할 때 `auth.users` insert 트리거로 자동 생성한다.
@@ -179,7 +180,7 @@ study-room/
 
 | 테이블 | SELECT | INSERT | UPDATE | DELETE |
 |--------|--------|--------|--------|--------|
-| profiles | 본인, 또는 같은 방 멤버 | (트리거) | 본인 | ✗ |
+| profiles | 본인, 또는 같은 방 멤버 | (트리거) | 본인 (nickname, daily_goal_min만) | ✗ |
 | rooms | `is_room_member(id)` | ✗ → RPC `create_room` | `is_room_owner(id)` (name, max_members만) | `is_room_owner(id)` |
 | room_members | `is_room_member(room_id)` | ✗ → RPC `join_room_by_code` | ✗ | 멤버 본인(나가기). 방장은 다른 멤버 강퇴만 가능, 방장은 나가지 않고 방을 삭제 |
 | room_timers | `is_room_member(room_id)` | ✗ (create_room에서 생성) | ✗ → RPC (방장만) | ✗ (cascade) |
