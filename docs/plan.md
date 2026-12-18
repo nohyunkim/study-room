@@ -219,6 +219,14 @@ study-room/
 6. quizzes에 insert하고 결과를 반환한다.
 
 > Gemini 무료 티어의 분당·일일 한도는 수시로 바뀐다. 착수 전에 공식 문서에서 현재 값을 확인하고 `AI_DAILY_LIMIT`을 그보다 넉넉히 낮게 잡는다.
+>
+> 2026-12-19 AI Studio Rate limit 화면 기준: `gemini-3.5-flash-lite`는 무료로 분당 15회, 하루 500회(프로젝트 전체, 태평양 시간 자정 초기화). 다른 Flash 모델은 하루 20회라 Flash Lite를 쓴다. 퀴즈 1개에 최대 2번(재시도) 부르므로 `AI_DAILY_LIMIT=5`면 하루 최소 50명이 쓸 수 있다.
+
+**구현 (#20)**: `supabase/functions/generate-quiz/index.ts`
+- `POST { study_log_id }` → 201 `{ quiz, usage: { used, limit } }`, `GET` → `{ usage }` (화면의 남은 횟수 표시용)
+- 기록은 한도를 차감하기 전에 읽어서, 없는 기록·남의 기록(404)은 횟수를 쓰지 않는다.
+- 오류는 `{ error, message, usage? }`: `NOT_AUTHENTICATED`(401), `INVALID_REQUEST`(400), `LOG_NOT_FOUND`(404), `DAILY_LIMIT`(429), `AI_BUSY`(503, 제공사 한도), `AI_BAD_RESPONSE`·`AI_FAILED`(502), `AI_NOT_CONFIGURED`·`SERVER_ERROR`(500). 한도 차감 뒤 실패하면 모두 1회를 되돌린다.
+- 로컬 실행: `supabase/functions/.env`(커밋 안 함, `.env.example` 참고)에 키를 넣고 `npm run functions:serve`.
 
 ---
 
