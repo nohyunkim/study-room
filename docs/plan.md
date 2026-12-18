@@ -76,7 +76,9 @@ study-room/
 
 > **개발 환경:** 무료 플랜 활성 프로젝트 한도(계정당 2개)가 이미 차 있어서, 개발은 Docker 위의 **로컬 Supabase**(`npx supabase start`)로 한다. 스키마는 전부 마이그레이션 파일로 관리하므로, 클라우드 프로젝트가 생기면 `supabase db push`로 그대로 옮긴다.
 
-`_shared/ai.ts`는 `generateQuiz(prompt): Promise<string>` 인터페이스 하나만 밖에 내보낸다. 안에서 `AI_PROVIDER` 값에 따라 어댑터를 고르고 `AI_MODEL`을 쓴다. 제공사를 바꿀 때는 이 파일과 환경변수만 수정한다.
+`_shared/ai.ts`는 `generateQuiz(prompt): Promise<{ text, model }>`와 오류 종류(`AiError`: config·rate_limited·upstream·empty)만 밖에 내보낸다. 안에서 `AI_PROVIDER` 값에 따라 어댑터를 고르고 `AI_MODEL`(없으면 제공사별 기본값)을 쓴다. 돌려준 `model`은 quizzes.model에 기록한다. 제공사를 바꿀 때는 이 파일과 환경변수만 수정한다.
+
+> Gemini 어댑터(#19)는 generateContent REST(`/v1beta/models/{model}:generateContent`)에 `responseMimeType: application/json`과 `responseJsonSchema`로 JSON을 요청하고, 키는 `x-goog-api-key` 헤더로만 보낸다. 기본 모델은 안정판 `gemini-3.5-flash-lite`다. 무료 티어의 모델별 한도는 공식 문서 표에 없고 AI Studio의 Rate limit 화면에서만 보이므로, 키를 만든 뒤 그 화면에서 확인하고 `AI_MODEL`·`AI_DAILY_LIMIT`을 정한다.
 
 ---
 
