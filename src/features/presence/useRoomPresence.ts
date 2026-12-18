@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import type { TimerRowFull } from '@/features/timer/useRoomTimer'
 import { STATUS_PRIORITY, type PresenceStatus, type SelectableStatus } from './status'
 
 /** Presence로 주고받는 값. DB에는 저장하지 않는다. */
@@ -19,6 +20,7 @@ const MEMBERS_CHANGED = 'members_changed'
 /**
  * 방 private 채널("room:<id>")에 들어가 내 상태를 알리고 다른 멤버의 상태를 받는다.
  * - 직접 고른 상태(집중/휴식)를 보내고, 화면을 떠나면(탭 숨김) 자리비움으로 바꾼다.
+ * - 방 타이머 행이 바뀌면 onTimerChange로 넘긴다. 같은 이름의 채널은 하나만 둘 수 있어 이 채널에 함께 붙인다.
  * - 누군가 멤버 구성을 바꾸면(입장·나가기·강퇴·방장 넘기기 등) 알림을 보내 다른 화면이 다시 불러오게 한다.
  * 채널 권한은 realtime.messages의 RLS(방 멤버만)가 확인한다.
  */
@@ -27,11 +29,14 @@ export function useRoomPresence({
   userId,
   enabled,
   onMembersChanged,
+  onTimerChange,
 }: {
   roomId: string | undefined
   userId: string | undefined
   enabled: boolean
   onMembersChanged: () => void
+  /** 방 타이머 행이 바뀌면 불린다. 같은 채널의 postgres_changes로 받는다 (room_timers의 RLS 적용). */
+  onTimerChange?: (row: TimerRowFull) => void
 }) {
   const [present, setPresent] = useState<Record<string, PresenceInfo>>({})
   const [connection, setConnection] = useState<Connection>('connecting')
@@ -39,9 +44,11 @@ export function useRoomPresence({
   const [hidden, setHidden] = useState(() => document.visibilityState === 'hidden')
   const channelRef = useRef<RealtimeChannel | null>(null)
   const onMembersChangedRef = useRef(onMembersChanged)
+  const onTimerChangeRef = useRef(onTimerChange)
   useEffect(() => {
     onMembersChangedRef.current = onMembersChanged
-  }, [onMembersChanged])
+    onTimerChangeRef.current = onTimerChange
+  }, [onMembersChanged, onTimerChange])
 
   const myStatus: PresenceStatus = hidden ? 'away' : chosen
 
@@ -73,6 +80,11 @@ export function useRoomPresence({
         setPresent(next)
       })
       .on('broadcast', { event: MEMBERS_CHANGED }, () => onMembersChangedRef.current())
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'room_timers', filter: `room_id=eq.${roomId}` },
+        (change) => onTimerChangeRef.current?.(change.new as TimerRowFull),
+      )
 
     // private 채널은 로그인 토큰으로 권한을 확인한다.
     supabase.realtime.setAuth().then(() => {
