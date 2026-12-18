@@ -32,6 +32,7 @@ import {
 import { useMyRooms } from '@/features/rooms/useMyRooms'
 import { useRoom, type RoomMember } from '@/features/rooms/useRoom'
 import { SharedTimer } from '@/features/timer/components/SharedTimer'
+import { timerPresence } from '@/features/timer/timerMath'
 import { useRoomTimer } from '@/features/timer/useRoomTimer'
 import { useNow } from '@/lib/useNow'
 
@@ -71,6 +72,16 @@ export function RoomPage() {
     onTimerChange: timer.applyRow,
   })
   const { notifyMembersChanged } = presence
+
+  // 타이머 단계(시작·넘기기·회차)가 바뀌면 내 상태를 그 단계에 맞춘다.
+  // 일시정지나 시간이 다 된 것으로는 바뀌지 않고, 그 사이 직접 고른 상태는 다음 단계까지 유지된다.
+  // 렌더 중에 이전 단계와 비교해 바로 반영한다 (effect를 거치지 않는 React 권장 방식).
+  const timerStatus = timer.timer ? timerPresence(timer.timer) : null
+  const [appliedTimerKey, setAppliedTimerKey] = useState<string | null>(null)
+  if (timerStatus && timerStatus.key !== appliedTimerKey) {
+    setAppliedTimerKey(timerStatus.key)
+    if (timerStatus.status) presence.setStatus(timerStatus.status)
+  }
 
   // 채널이 (다시) 연결되면 끊겨 있던 동안의 타이머 변경을 놓쳤을 수 있으니 한 번 다시 읽는다.
   const { reload: reloadTimer } = timer

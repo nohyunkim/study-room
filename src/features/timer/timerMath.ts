@@ -110,3 +110,14 @@ function pad(n: number) {
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n))
 }
+
+/**
+ * 타이머가 정해 주는 참여 상태.
+ * key는 "타이머 단계"를 나타낸다: 시작 전이면 'idle', 그 밖에는 페이즈와 회차.
+ * 화면은 key가 바뀌는 순간에만 내 상태를 status로 맞춘다. 그래서 일시정지·재개나 시간이 다 된 것으로는
+ * 바뀌지 않고, 그 사이 직접 고른 상태는 다음 단계까지 유지된다.
+ */
+export function timerPresence(t: TimerState): { key: string; status: TimerPhase | null } {
+  if (t.status === 'idle') return { key: 'idle', status: null }
+  return { key: `${t.phase}:${t.round}`, status: t.phase }
+}

@@ -8,6 +8,7 @@ import {
   progress,
   remainingMs,
   timerFromRow,
+  timerPresence,
   type TimerState,
 } from './timerMath'
 
@@ -157,5 +158,31 @@ describe('nextPhase', () => {
   it('집중 다음은 휴식, 휴식 다음은 집중', () => {
     expect(nextPhase('focus')).toBe('break')
     expect(nextPhase('break')).toBe('focus')
+  })
+})
+
+describe('timerPresence', () => {
+  it('시작 전에는 상태를 정하지 않는다', () => {
+    expect(timerPresence(timer())).toEqual({ key: 'idle', status: null })
+  })
+
+  it('집중·휴식 페이즈를 그대로 상태로 쓴다', () => {
+    expect(timerPresence(timer({ status: 'running', startedAtMs: T0 })).status).toBe('focus')
+    expect(
+      timerPresence(timer({ status: 'running', startedAtMs: T0, phase: 'break' })).status,
+    ).toBe('break')
+  })
+
+  it('일시정지·재개로는 단계(key)가 바뀌지 않는다', () => {
+    const running = timerPresence(timer({ status: 'running', startedAtMs: T0, round: 2 }))
+    const paused = timerPresence(timer({ status: 'paused', elapsedBeforeSec: 60, round: 2 }))
+    expect(paused.key).toBe(running.key)
+  })
+
+  it('넘기거나 회차가 바뀌면 단계가 바뀐다', () => {
+    const focus1 = timerPresence(timer({ status: 'running', startedAtMs: T0 }))
+    const break1 = timerPresence(timer({ status: 'running', startedAtMs: T0, phase: 'break' }))
+    const focus2 = timerPresence(timer({ status: 'running', startedAtMs: T0, round: 2 }))
+    expect(new Set([focus1.key, break1.key, focus2.key]).size).toBe(3)
   })
 })
