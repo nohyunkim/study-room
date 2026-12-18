@@ -138,11 +138,11 @@ study-room/
 | 컬럼 | 타입 | 비고 |
 |------|------|------|
 | id | uuid PK | |
-| user_id | uuid | profiles.id |
-| room_id | uuid null | 어느 방에서 공부했는지 (선택), on delete set null |
-| subject | text | 과목/주제 |
+| user_id | uuid | profiles.id, 기본값 `auth.uid()`, on delete cascade |
+| room_id | uuid null | 어느 방에서 공부했는지 (선택, 내가 멤버인 방만), on delete set null |
+| subject | text | 과목/주제, 1~40자 |
 | content | text | 공부한 내용, 최대 4000자 (AI 토큰 절약) |
-| duration_min | int | |
+| duration_min | int | 1~720분 |
 | created_at | timestamptz | |
 
 ### quizzes
@@ -183,7 +183,7 @@ study-room/
 | rooms | `is_room_member(id)` | ✗ → RPC `create_room` | `is_room_owner(id)` (name, max_members만) | `is_room_owner(id)` |
 | room_members | `is_room_member(room_id)` | ✗ → RPC `join_room_by_code` | ✗ | 멤버 본인(나가기). 방장은 다른 멤버 강퇴만 가능, 방장은 나가지 않고 방을 삭제 |
 | room_timers | `is_room_member(room_id)` | ✗ (create_room에서 생성) | ✗ → RPC (방장만) | ✗ (cascade) |
-| study_logs | 본인 | 본인 (`user_id = auth.uid()`) | 본인 | 본인 |
+| study_logs | 본인 | 본인 (`user_id = auth.uid()`, 방은 `is_room_member`) | 본인 (subject, content, duration_min만) | 본인 |
 | quizzes | 본인 | ✗ (Edge Function, service role) | ✗ | 본인 |
 | ai_usage | 본인 | ✗ | ✗ | ✗ |
 

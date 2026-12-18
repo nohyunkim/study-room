@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, LogOut, RefreshCw, Settings2, Trash2, Wrench } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronRight,
+  LogOut,
+  PenLine,
+  RefreshCw,
+  Settings2,
+  Trash2,
+  Wrench,
+} from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -31,7 +40,13 @@ import {
 } from '@/features/rooms/roomActions'
 import { useMyRooms } from '@/features/rooms/useMyRooms'
 import { useRoom, type RoomMember } from '@/features/rooms/useRoom'
+import {
+  StudyLogDialog,
+  type StudyLogTarget,
+} from '@/features/study-logs/components/StudyLogDialog'
+import { useTodayStudy } from '@/features/study-logs/studyLogs'
 import { SharedTimer } from '@/features/timer/components/SharedTimer'
+import { TodaySummary } from '@/features/timer/components/TodaySummary'
 import { timerPresence } from '@/features/timer/timerMath'
 import { useRoomTimer } from '@/features/timer/useRoomTimer'
 import { useNow } from '@/lib/useNow'
@@ -44,7 +59,7 @@ type Confirm =
   | { kind: 'transfer'; member: RoomMember }
 
 /**
- * 방 화면: 공유 타이머, 열람실 좌석, 멤버 목록, 나가기·강퇴·방장 넘기기, 방장의 방 관리.
+ * 방 화면: 공유 타이머, 오늘 내 공부·학습 기록 쓰기, 열람실 좌석, 멤버 목록, 나가기·강퇴·방장 넘기기, 방장의 방 관리.
  * 참여 상태(Presence)와 타이머 변경(postgres_changes)은 같은 방 private 채널로 받는다.
  */
 export function RoomPage() {
@@ -56,6 +71,8 @@ export function RoomPage() {
   const { status, room, reload } = useRoom(roomId)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [logTarget, setLogTarget] = useState<StudyLogTarget | null>(null)
+  const today = useTodayStudy(meId || undefined)
 
   const isOwner = room?.ownerId === meId
   const refreshAll = () => {
@@ -193,7 +210,7 @@ export function RoomPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:gap-5 lg:grid-cols-[5fr_6fr] lg:grid-rows-[auto_1fr]">
+            <div className="grid gap-4 sm:gap-5 lg:grid-cols-[5fr_6fr] lg:grid-rows-[auto_auto_1fr]">
               {timer.timer ? (
                 <SharedTimer
                   timer={timer.timer}
@@ -206,9 +223,42 @@ export function RoomPage() {
                 <TimerPlaceholder error={timer.loadError} onRetry={timer.reload} />
               )}
 
+              <TodaySummary
+                studiedMin={today.today?.minutes ?? null}
+                logCount={today.today?.count}
+                footer={
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
+                    <Link
+                      to="/logs"
+                      className="inline-flex items-center gap-0.5 text-[14px] font-semibold text-wine-700 underline-offset-4 hover:underline"
+                    >
+                      내 기록 모두 보기
+                      <ChevronRight className="size-4" aria-hidden />
+                    </Link>
+                    <Button
+                      size="lg"
+                      variant="outline"
+                      className="h-9 px-3"
+                      onClick={() =>
+                        setLogTarget({
+                          kind: 'create',
+                          room: { id: room.id, name: room.name },
+                          defaultMinutes: timer.timer
+                            ? Math.round(timer.timer.focusSec / 60)
+                            : undefined,
+                        })
+                      }
+                    >
+                      <PenLine />
+                      학습 기록 쓰기
+                    </Button>
+                  </div>
+                }
+              />
+
               <section
                 aria-labelledby="hall-title"
-                className="flex flex-col rounded-xl border border-line bg-surface lg:row-span-2"
+                className="flex flex-col rounded-xl border border-line bg-surface lg:col-start-2 lg:row-span-3 lg:row-start-1"
               >
                 <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-2.5">
                   <div className="flex items-baseline gap-3">
@@ -261,6 +311,16 @@ export function RoomPage() {
               </section>
             </div>
 
+            <StudyLogDialog
+              target={logTarget}
+              onOpenChange={(open) => !open && setLogTarget(null)}
+              onSaved={() => {
+                toast.success('기록을 남겼어요', {
+                  action: { label: '기록 보기', onClick: () => navigate('/logs') },
+                })
+                today.reload()
+              }}
+            />
             <RoomSettingsDialog
               open={settingsOpen}
               onOpenChange={setSettingsOpen}

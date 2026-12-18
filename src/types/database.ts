@@ -173,6 +173,52 @@ export type Database = {
           },
         ]
       }
+      study_logs: {
+        Row: {
+          content: string
+          created_at: string
+          duration_min: number
+          id: string
+          room_id: string | null
+          subject: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          duration_min: number
+          id?: string
+          room_id?: string | null
+          subject: string
+          user_id?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          duration_min?: number
+          id?: string
+          room_id?: string | null
+          subject?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'study_logs_room_id_fkey'
+            columns: ['room_id']
+            isOneToOne: false
+            referencedRelation: 'rooms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'study_logs_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, Plus } from 'lucide-react'
+import { ChevronDown, LogOut, NotebookPen, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import {
   DropdownMenu,
@@ -26,6 +26,7 @@ export function AppHeader({
   email,
   onSignOut,
   onCreateRoom,
+  current,
 }: {
   rooms: HeaderRoom[]
   /** 불러오는 중이면 null */
@@ -34,6 +35,8 @@ export function AppHeader({
   onSignOut?: () => void
   /** 없으면 헤더의 "방 만들기"를 숨긴다 */
   onCreateRoom?: () => void
+  /** 지금 보고 있는 방 밖의 화면 (헤더 링크를 강조한다) */
+  current?: 'logs'
 }) {
   const name = nickname ?? ''
   return (
@@ -84,6 +87,21 @@ export function AppHeader({
             </button>
           )}
         </nav>
+
+        <Link
+          to="/logs"
+          aria-current={current === 'logs' ? 'page' : undefined}
+          aria-label="학습 기록"
+          className={cn(
+            'flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-2 text-[14px] font-medium transition-colors sm:px-3',
+            current === 'logs'
+              ? 'bg-wine-100 text-wine-900'
+              : 'text-wine-100 hover:bg-wine-800 hover:text-white',
+          )}
+        >
+          <NotebookPen className="size-[18px]" aria-hidden />
+          <span className="hidden sm:inline">학습 기록</span>
+        </Link>
 
         <DropdownMenu>
           <DropdownMenuTrigger
