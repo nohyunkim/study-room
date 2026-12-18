@@ -1,7 +1,10 @@
 import { cn } from '@/lib/utils'
 import { PRESENCE_STATUS, SELECTABLE_STATUSES, type SelectableStatus } from '../status'
 
-/** 내 상태 고르기 (집중 중 / 휴식 중). 자리비움은 화면을 떠나면 자동으로 바뀐다. */
+/**
+ * 내 상태 고르기 (집중 중 / 휴식 중). 자리비움은 화면을 떠나면 자동으로 바뀐다.
+ * 공유 타이머가 집중·휴식으로 넘어가면 방 화면이 이 값을 자동으로 맞춘다 (#16).
+ */
 export function StatusPicker({
   value,
   onChange,

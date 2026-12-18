@@ -167,10 +167,10 @@ export function TimerPanel(p: TimerPanelProps) {
       ) : (
         <p className="px-5 pt-3 pb-4 text-[13px] text-ink-muted">
           {p.view === 'idle'
-            ? '방장이 시작하면 모두의 화면에서 함께 흘러가요.'
+            ? '방장이 시작하면 모두의 화면에서 함께 흘러가고, 내 상태도 집중·휴식에 맞춰 바뀌어요.'
             : p.view === 'finished'
               ? '방장이 다음 시간을 시작할 때까지 기다려 주세요.'
-              : '모두 같은 시계를 보고 있어요.'}
+              : '모두 같은 시계를 보고 있어요. 내 상태는 직접 바꿀 수도 있어요.'}
         </p>
       )}
     </section>
