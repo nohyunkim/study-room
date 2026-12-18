@@ -121,6 +121,8 @@ study-room/
 | duration_sec | int | 이번 페이즈의 총 길이 (예: 1500) |
 | started_at | timestamptz null | 마지막으로 시작하거나 재개한 시각 (**서버 now()**) |
 | elapsed_before_sec | int | 일시정지 전까지 흐른 시간 누계 |
+| focus_sec / break_sec | int | 방의 집중·휴식 길이 설정 (기본 3000 / 600, 집중 5~180분·휴식 1~60분) |
+| round | int | 몇 번째 집중인지 (휴식 → 집중으로 넘어갈 때 1 증가) |
 | updated_by | uuid | |
 | updated_at | timestamptz | |
 
@@ -130,7 +132,7 @@ study-room/
 - `serverNow = Date.now() + offset`. 입장할 때 `server_now()` RPC를 한 번 불러 시계 오차를 보정한다.
 - 화면은 로컬 `requestAnimationFrame` 또는 1초 interval로만 갱신한다. **매초 전송은 하지 않는다.**
 - 0이 되면 각 클라이언트가 로컬에서 "완료"로 표시한다. 다음 페이즈 전환은 방장이 버튼을 눌러 상태를 바꿀 때만 전송한다.
-- 변경은 RPC(`timer_start`, `timer_pause`, `timer_reset`, `timer_set_phase`)로만 하고, 시각은 서버의 `now()`로 기록한다. 클라이언트는 Realtime `postgres_changes`로 행 변경을 받는다. 늦게 들어온 사람은 행을 한 번 select하면 된다.
+- 변경은 RPC(`timer_start`, `timer_pause`, `timer_reset`, `timer_set_phase`, `timer_configure`)로만 하고, 시각은 서버의 `now()`로 기록한다. 클라이언트는 Realtime `postgres_changes`로 행 변경을 받는다. 늦게 들어온 사람은 행을 한 번 select하면 된다.
 
 ### study_logs
 | 컬럼 | 타입 | 비고 |
@@ -192,7 +194,7 @@ study-room/
 - `transfer_ownership(room_id, new_owner_id)`: 방장만 같은 방 멤버에게 방장을 넘긴다. 이전 방장은 멤버가 되어 나갈 수 있다.
 - 한 사용자가 참여할 수 있는 방은 최대 10개다 (무료 티어 보호). 초대 코드는 대소문자·하이픈·공백을 가리지 않는다.
 - RPC 오류는 message에 고정 코드(`NOT_AUTHENTICATED`, `INVALID_NAME`, `INVALID_CAPACITY`, `ROOM_LIMIT`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `NOT_OWNER`, `INVALID_TARGET`, `NOT_MEMBER`)를 넣고, 화면에서 한국어 문장으로 바꾼다.
-- `timer_*`: 방장만 실행할 수 있고, 시각은 `now()`로 기록한다.
+- `timer_*`: 방장만 실행할 수 있고(아니면 `NOT_OWNER`), 시각은 `now()`로 기록한다. 일시정지할 때 누계는 페이즈 길이를 넘지 않는다. `timer_configure`는 길이 범위를 벗어나면 `INVALID_DURATION`, `timer_set_phase`는 알 수 없는 페이즈면 `INVALID_PHASE`.
 - `server_now()`: 시계 오차 보정용.
 - `consume_ai_quota(user_id, limit)` / `refund_ai_quota(user_id)`: **anon과 authenticated의 execute 권한을 revoke**하고 service role만 호출한다. `insert … on conflict do update set count = count + 1 where count < limit returning count`로 원자적으로 차감한다.
 
