@@ -7,6 +7,7 @@ import { GuestOnly, RequireAuth } from '@/features/auth/guards'
 import { AuthPage } from '@/pages/AuthPage'
 import { LobbyPage } from '@/pages/LobbyPage'
 import { LogsPage } from '@/pages/LogsPage'
+import { QuizPage } from '@/pages/QuizPage'
 import { RoomPage } from '@/pages/RoomPage'
 
 const router = createBrowserRouter([
@@ -23,6 +24,7 @@ const router = createBrowserRouter([
       { path: '/', element: <LobbyPage /> },
       { path: '/rooms/:roomId', element: <RoomPage /> },
       { path: '/logs', element: <LogsPage /> },
+      { path: '/quiz/:quizId', element: <QuizPage /> },
       // 디자인 시스템 확인용 방 화면 (예시 데이터). 실제 방 화면이 생기면 없앤다.
       { path: '/preview', element: <RoomPreview /> },
     ],

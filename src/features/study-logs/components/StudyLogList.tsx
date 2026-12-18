@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { DoorOpen, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { Link } from 'react-router'
+import { DoorOpen, Loader2, MoreHorizontal, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -11,17 +12,30 @@ import { cn } from '@/lib/utils'
 import { formatClock, formatDay, formatMinutes, kstDateKey } from '@/lib/format'
 import type { StudyLog } from '../studyLogs'
 
+/** 기록마다 붙는 퀴즈 버튼에 필요한 것 */
+export type LogQuizActions = {
+  /** 기록 id → 그 기록으로 만든 퀴즈 (최신순) */
+  byLog: Record<string, { id: string }[]>
+  /** 지금 퀴즈를 만들고 있는 기록 */
+  pendingLogId: string | null
+  /** 오늘 횟수를 다 썼으면 true */
+  exhausted: boolean
+  onMake: (log: StudyLog) => void
+}
+
 /** 내 학습 기록을 한국 날짜별로 묶어 보여준다. 날짜마다 그날 공부 시간 합계를 붙인다. */
 export function StudyLogList({
   logs,
   now,
   onEdit,
   onDelete,
+  quiz,
 }: {
   logs: StudyLog[]
   now: number
   onEdit: (log: StudyLog) => void
   onDelete: (log: StudyLog) => void
+  quiz?: LogQuizActions
 }) {
   const days = groupByDay(logs)
   return (
@@ -42,7 +56,7 @@ export function StudyLogList({
             </header>
             <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
               {day.logs.map((log) => (
-                <LogItem key={log.id} log={log} onEdit={onEdit} onDelete={onDelete} />
+                <LogItem key={log.id} log={log} onEdit={onEdit} onDelete={onDelete} quiz={quiz} />
               ))}
             </ul>
           </section>
@@ -56,10 +70,12 @@ function LogItem({
   log,
   onEdit,
   onDelete,
+  quiz,
 }: {
   log: StudyLog
   onEdit: (log: StudyLog) => void
   onDelete: (log: StudyLog) => void
+  quiz?: LogQuizActions
 }) {
   const [expanded, setExpanded] = useState(false)
   // 대략 세 줄을 넘는 긴 기록만 접는다
@@ -104,6 +120,7 @@ function LogItem({
             {expanded ? '접기' : '전체 보기'}
           </button>
         )}
+        {quiz && <QuizActions log={log} quiz={quiz} />}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -128,6 +145,33 @@ function LogItem({
         </DropdownMenuContent>
       </DropdownMenu>
     </li>
+  )
+}
+
+function QuizActions({ log, quiz }: { log: StudyLog; quiz: LogQuizActions }) {
+  const pending = quiz.pendingLogId === log.id
+  const past = quiz.byLog[log.id] ?? []
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={quiz.pendingLogId !== null || quiz.exhausted}
+        onClick={() => quiz.onMake(log)}
+        aria-busy={pending}
+      >
+        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
+        {pending ? '문제를 만드는 중…' : '퀴즈 만들기'}
+      </Button>
+      {past.length > 0 && (
+        <Link
+          to={`/quiz/${past[0].id}`}
+          className="tabular text-[13px] font-semibold text-wine-700 underline-offset-4 hover:underline"
+        >
+          지난 퀴즈 {past.length}개 · 최근 것 풀기
+        </Link>
+      )}
+    </div>
   )
 }
 
