@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { FunctionsHttpError } from '@supabase/supabase-js'
+import { isNetworkError, NETWORK_MESSAGE } from '@/lib/networkError'
 import { supabase } from '@/lib/supabase'
 
 // AI 퀴즈: 만들기는 Edge Function(generate-quiz)으로, 읽기는 quizzes 테이블(RLS: 본인만)에서 한다.
@@ -57,6 +58,7 @@ export async function generateQuiz(studyLogId: string): Promise<GenerateResult> 
     quiz: { id: string }
     usage: QuizUsage
   }>('generate-quiz', { body: { study_log_id: studyLogId } })
+  if (isNetworkError(error)) return { ok: false, code: null, message: NETWORK_MESSAGE }
   if (error || !data) {
     const body = await readError(error)
     const code = body.error ?? null

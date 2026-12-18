@@ -1,3 +1,5 @@
+import { isNetworkError, NETWORK_MESSAGE } from '@/lib/networkError'
+
 // 방 RPC가 돌려주는 오류 코드(message)를 화면에 보여줄 문장으로 바꾼다.
 // 코드 목록은 supabase/migrations의 room_rpcs, transfer_ownership, room_timers 주석과 같다.
 const MESSAGES: Record<string, string> = {
@@ -15,6 +17,7 @@ const MESSAGES: Record<string, string> = {
 }
 
 export function roomErrorMessage(error: { message?: string; code?: string } | null | undefined) {
+  if (isNetworkError(error)) return NETWORK_MESSAGE
   if (error?.message && MESSAGES[error.message]) return MESSAGES[error.message]
   // 테이블 제약 조건 위반 (방 설정을 직접 수정할 때)
   if (error?.code === '23514') {
