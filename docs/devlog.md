@@ -114,3 +114,8 @@
 - 무엇을: AI 퀴즈를 저장할 `quizzes`와 사용자·한국 날짜별 호출 수 `ai_usage`, service role 전용 `consume_ai_quota`·`refund_ai_quota`를 만들었다. 사용자는 자기 퀴즈를 읽고 지우며, 자기 사용량만 읽는다. pgTAP 테스트 24개를 추가했다.
 - 왜: 한도 확인과 차감을 `insert … on conflict … where count < limit` 한 문장으로 해서, 여러 번 동시에 눌러도 한도를 넘지 않는다. 퀴즈는 (기록 id, 주인) 짝으로 기록을 참조해서, Edge Function이 실수해도 남의 기록에 내 퀴즈가 붙지 않는다. 자정을 넘겨 실패한 호출도 맞는 날짜에서 되돌리도록 환불 함수가 날짜를 받는다.
 - 겪은 문제: 테스트 계획 수를 하나 많게 적어 한 번 실패했다. 원자성은 pgTAP으로 보기 어려워서 같은 사용자로 30번을 동시에 불러 정확히 5번만 성공하는 것을 따로 확인했다.
+
+## [#19] _shared/ai.ts (Gemini 어댑터), quizSchema.ts와 테스트 (2026-12-19)
+- 무엇을: Edge Function 공용 코드 두 개를 만들었다. `ai.ts`는 `generateQuiz(prompt)` 하나로 제공사를 감추고, 오류를 설정·한도 초과·제공사 오류·빈 응답으로 나눈다. `quizSchema.ts`는 모델 응답을 검사해 `[{question, choices[4], answer_index, explanation}]`만 남기고, Vitest 테스트 19개를 붙였다.
+- 왜: 제공사와 모델 이름은 `ai.ts`와 환경변수에만 두기로 했다. 모델이 코드블록으로 감싸거나 형식을 어겨도 저장 전에 걸러야 해서, 검사는 제공사와 상관없는 순수 함수로 두고 실패 이유(몇 번 문제의 어느 필드)를 돌려줘 재시도·로그에 쓰게 했다.
+- 겪은 문제: 공식 문서가 AI Studio로 옮겨지면서 구조화 출력 안내가 새 Interactions API 위주로 바뀌었고, 무료 티어 모델별 한도 표도 문서에서 빠져 대시보드에서만 보인다. API 레퍼런스에서 generateContent와 `responseMimeType`·`responseJsonSchema`가 그대로 있는 것을 확인하고 그 방식으로 만들었다. 로컬에 Deno가 없어서 가짜 fetch로 요청 모양·오류 분류 13가지를 확인했고, 실제 호출은 키를 넣는 #20에서 확인한다.
