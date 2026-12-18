@@ -15,6 +15,7 @@
     "db:stop": "supabase stop",
     "db:status": "supabase status",
     "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > src/types/database.ts && prettier --write src/types/database.ts"
   },
   "dependencies": {
