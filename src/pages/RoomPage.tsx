@@ -31,6 +31,8 @@ import {
 } from '@/features/rooms/roomActions'
 import { useMyRooms } from '@/features/rooms/useMyRooms'
 import { useRoom, type RoomMember } from '@/features/rooms/useRoom'
+import { SharedTimer } from '@/features/timer/components/SharedTimer'
+import { useRoomTimer } from '@/features/timer/useRoomTimer'
 import { useNow } from '@/lib/useNow'
 
 type Confirm =
@@ -41,8 +43,8 @@ type Confirm =
   | { kind: 'transfer'; member: RoomMember }
 
 /**
- * 방 화면: 열람실 좌석, 멤버 목록, 나가기·강퇴·방장 넘기기, 방장의 방 관리.
- * 참여 상태는 방 private 채널의 Presence로 주고받는다. 공유 타이머는 #15에서 붙인다.
+ * 방 화면: 공유 타이머, 열람실 좌석, 멤버 목록, 나가기·강퇴·방장 넘기기, 방장의 방 관리.
+ * 참여 상태(Presence)와 타이머 변경(postgres_changes)은 같은 방 private 채널로 받는다.
  */
 export function RoomPage() {
   const { roomId } = useParams()
@@ -60,13 +62,21 @@ export function RoomPage() {
     myRooms.reload()
   }
 
+  const timer = useRoomTimer(roomId, status === 'ready')
   const presence = useRoomPresence({
     roomId,
     userId: meId || undefined,
     enabled: status === 'ready',
     onMembersChanged: refreshAll,
+    onTimerChange: timer.applyRow,
   })
   const { notifyMembersChanged } = presence
+
+  // 채널이 (다시) 연결되면 끊겨 있던 동안의 타이머 변경을 놓쳤을 수 있으니 한 번 다시 읽는다.
+  const { reload: reloadTimer } = timer
+  useEffect(() => {
+    if (presence.connection === 'live') reloadTimer()
+  }, [presence.connection, reloadTimer])
   const now = useNow(30_000)
 
   // 목록에 없는 사람이 채널에 나타나면 새로 들어온 멤버다. 한 사람당 한 번만 다시 불러온다.
@@ -172,10 +182,22 @@ export function RoomPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:gap-5 lg:grid-cols-[6fr_5fr]">
+            <div className="grid gap-4 sm:gap-5 lg:grid-cols-[5fr_6fr] lg:grid-rows-[auto_1fr]">
+              {timer.timer ? (
+                <SharedTimer
+                  timer={timer.timer}
+                  offset={timer.offset}
+                  canControl={isOwner}
+                  actions={timer.actions}
+                  roomName={room.name}
+                />
+              ) : (
+                <TimerPlaceholder error={timer.loadError} onRetry={timer.reload} />
+              )}
+
               <section
                 aria-labelledby="hall-title"
-                className="flex flex-col rounded-xl border border-line bg-surface"
+                className="flex flex-col rounded-xl border border-line bg-surface lg:row-span-2"
               >
                 <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-2.5">
                   <div className="flex items-baseline gap-3">
@@ -394,6 +416,28 @@ function seatStatuses(
     }
   }
   return out
+}
+
+function TimerPlaceholder({ error, onRetry }: { error: boolean; onRetry: () => void }) {
+  return (
+    <section
+      aria-label="공유 타이머"
+      aria-busy={!error}
+      className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-xl border border-line bg-surface px-5 py-8 text-center"
+    >
+      {error ? (
+        <>
+          <p className="text-[14px] text-ink-muted">타이머를 불러오지 못했어요.</p>
+          <Button variant="outline" size="lg" className="h-9" onClick={onRetry}>
+            <RefreshCw />
+            다시 불러오기
+          </Button>
+        </>
+      ) : (
+        <div className="h-24 w-64 max-w-full animate-pulse rounded-lg bg-wine-50" />
+      )}
+    </section>
+  )
 }
 
 function NotFound({ error, onRetry }: { error: boolean; onRetry: () => void }) {

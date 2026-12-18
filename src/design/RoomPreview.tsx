@@ -9,7 +9,7 @@ import { Carrel, type CarrelSeat } from '@/features/rooms/components/Carrel'
 import { TimerPanel } from '@/features/timer/components/TimerPanel'
 import { TodaySummary } from '@/features/timer/components/TodaySummary'
 
-// 디자인 시스템 확인용 방 화면. 모든 값은 예시 데이터다. 실제 데이터 연결은 #10, #15에서 한다.
+// 디자인 시스템 확인용 방 화면. 모든 값은 예시 데이터다. 실제 화면은 pages/RoomPage.tsx.
 const rooms: HeaderRoom[] = [
   { id: 'r1', name: '국가직 9급 아침반', online: 6, capacity: 8, active: true },
   { id: 'r2', name: '전기기사 필기', online: 2, capacity: 6 },
@@ -76,12 +76,13 @@ export function RoomPreview() {
             round={3}
             remaining={phase === 'focus' ? '38:12' : '10:00'}
             progress={phase === 'focus' ? 0.24 : 0}
-            startedAt="10:20"
+            view={running ? 'running' : 'paused'}
+            endsAt="11:10"
             durationMin={phase === 'focus' ? 50 : 10}
             next={phase === 'focus' ? '휴식 10분' : '집중 50분'}
-            running={running}
             canControl
-            onToggle={() => setRunning((r) => !r)}
+            onStart={() => setRunning(true)}
+            onPause={() => setRunning(false)}
             onSkip={() => {
               setPhase((p) => (p === 'focus' ? 'break' : 'focus'))
               setRunning(true)
