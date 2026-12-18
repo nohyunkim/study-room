@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Loader2, NotebookPen, PenLine, RotateCw } from 'lucide-react'
+import { Loader2, NotebookPen, PenLine, RotateCw, Sparkles } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -14,6 +14,8 @@ import {
 } from '@/features/study-logs/components/StudyLogDialog'
 import { StudyLogList } from '@/features/study-logs/components/StudyLogList'
 import { deleteLog, useStudyLogs, type StudyLog } from '@/features/study-logs/studyLogs'
+import { useMyQuizzes, useQuizUsage } from '@/features/quiz/quizApi'
+import { useGenerateQuiz } from '@/features/quiz/useGenerateQuiz'
 import { useNow } from '@/lib/useNow'
 
 /** 내 학습 기록 전체: 날짜별 목록, 쓰기·고치기·지우기 */
@@ -27,6 +29,10 @@ export function LogsPage() {
   const [deleting, setDeleting] = useState<StudyLog | null>(null)
   // "오늘·어제" 묶음이 자정을 넘기면 바뀌도록 가끔 갱신한다
   const now = useNow(60_000)
+  const { usage, setUsage } = useQuizUsage(userId)
+  const quizzes = useMyQuizzes(userId)
+  const generator = useGenerateQuiz(setUsage)
+  const remaining = usage ? Math.max(0, usage.limit - usage.used) : null
 
   const writeButton = (
     <Button size="lg" className="h-10 px-4" onClick={() => setTarget({ kind: 'create' })}>
@@ -55,6 +61,20 @@ export function LogsPage() {
             <p className="mt-1 text-[14px] text-ink-muted">
               나만 볼 수 있어요. 공부한 내용을 남겨 두고 복습에 써요.
             </p>
+            {remaining !== null && logs.length > 0 && (
+              <p className="mt-2 flex items-center gap-1.5 text-[13px] text-ink-muted">
+                <Sparkles className="size-3.5 text-wine-600" aria-hidden />
+                {remaining > 0 ? (
+                  <span className="tabular">
+                    기록으로 AI 복습 퀴즈를 만들 수 있어요 · 오늘{' '}
+                    <span className="font-semibold text-ink">{remaining}회</span> 남음 (하루{' '}
+                    {usage?.limit}회)
+                  </span>
+                ) : (
+                  <span>오늘 퀴즈를 모두 만들었어요. 한국 시간 자정에 다시 채워져요.</span>
+                )}
+              </p>
+            )}
           </div>
           {logs.length > 0 && writeButton}
         </div>
@@ -96,6 +116,12 @@ export function LogsPage() {
               now={now}
               onEdit={(log) => setTarget({ kind: 'edit', log })}
               onDelete={setDeleting}
+              quiz={{
+                byLog: quizzes.byLog,
+                pendingLogId: generator.pendingLogId,
+                exhausted: remaining === 0,
+                onMake: (log) => void generator.run(log.id),
+              }}
             />
             {hasMore && (
               <Button
@@ -129,7 +155,9 @@ export function LogsPage() {
           open
           onOpenChange={(open) => !open && setDeleting(null)}
           title="이 기록을 지울까요?"
-          description={`「${deleting.subject}」 기록이 지워지고 되돌릴 수 없어요.`}
+          description={`「${deleting.subject}」 기록이 지워지고 되돌릴 수 없어요.${
+            quizzes.byLog[deleting.id]?.length ? ' 이 기록으로 만든 퀴즈도 함께 지워져요.' : ''
+          }`}
           confirmLabel="지우기"
           destructive
           onConfirm={async () => {
@@ -137,6 +165,7 @@ export function LogsPage() {
             if (error) return error
             toast.success('기록을 지웠어요')
             reload()
+            quizzes.reload()
           }}
         />
       )}
