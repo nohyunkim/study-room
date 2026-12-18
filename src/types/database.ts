@@ -23,6 +23,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_usage: {
+        Row: {
+          count: number
+          usage_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          usage_date?: string
+          user_id: string
+        }
+        Update: {
+          count?: number
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'ai_usage_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -44,6 +71,49 @@ export type Database = {
           nickname?: string
         }
         Relationships: []
+      }
+      quizzes: {
+        Row: {
+          created_at: string
+          id: string
+          model: string
+          questions: NonNullable<Json>
+          study_log_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          model: string
+          questions: NonNullable<Json>
+          study_log_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          model?: string
+          questions?: NonNullable<Json>
+          study_log_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'quizzes_study_log_id_user_id_fkey'
+            columns: ['study_log_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'study_logs'
+            referencedColumns: ['id', 'user_id']
+          },
+          {
+            foreignKeyName: 'quizzes_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       room_members: {
         Row: {
@@ -227,6 +297,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_ai_quota: { Args: { p_limit: number; p_user_id: string }; Returns: number }
       create_room: {
         Args: { p_max_members?: number; p_name: string }
         Returns: {
@@ -245,6 +316,7 @@ export type Database = {
         }
       }
       join_room_by_code: { Args: { p_code: string }; Returns: string }
+      refund_ai_quota: { Args: { p_usage_date?: string; p_user_id: string }; Returns: number }
       regenerate_invite_code: { Args: { p_room_id: string }; Returns: string }
       server_now: { Args: Record<PropertyKey, never>; Returns: string }
       timer_configure: {

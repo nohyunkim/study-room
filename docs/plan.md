@@ -150,9 +150,9 @@ study-room/
 | 컬럼 | 타입 | 비고 |
 |------|------|------|
 | id | uuid PK | |
-| user_id | uuid | |
-| study_log_id | uuid | study_logs.id, on delete cascade |
-| questions | jsonb | `[{question, choices[4], answer_index, explanation}]` |
+| user_id | uuid | profiles.id, on delete cascade |
+| study_log_id | uuid | (study_log_id, user_id) → study_logs (id, user_id), on delete cascade. 기록 주인에게만 붙는다 |
+| questions | jsonb | `[{question, choices[4], answer_index, explanation}]`, 배열 1~10개 |
 | model | text | 생성에 쓴 모델명 (기록용) |
 | created_at | timestamptz | |
 
@@ -197,7 +197,7 @@ study-room/
 - RPC 오류는 message에 고정 코드(`NOT_AUTHENTICATED`, `INVALID_NAME`, `INVALID_CAPACITY`, `ROOM_LIMIT`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `NOT_OWNER`, `INVALID_TARGET`, `NOT_MEMBER`)를 넣고, 화면에서 한국어 문장으로 바꾼다.
 - `timer_*`: 방장만 실행할 수 있고(아니면 `NOT_OWNER`), 시각은 `now()`로 기록한다. 일시정지할 때 누계는 페이즈 길이를 넘지 않는다. `timer_configure`는 길이 범위를 벗어나면 `INVALID_DURATION`, `timer_set_phase`는 알 수 없는 페이즈면 `INVALID_PHASE`.
 - `server_now()`: 시계 오차 보정용.
-- `consume_ai_quota(user_id, limit)` / `refund_ai_quota(user_id)`: **anon과 authenticated의 execute 권한을 revoke**하고 service role만 호출한다. `insert … on conflict do update set count = count + 1 where count < limit returning count`로 원자적으로 차감한다.
+- `consume_ai_quota(user_id, limit)` / `refund_ai_quota(user_id, usage_date default 오늘)`: **anon과 authenticated의 execute 권한을 revoke**하고 service role만 호출한다. `insert … on conflict do update set count = count + 1 where count < limit returning count`로 원자적으로 차감하고, 차감하면 오늘 쓴 횟수를, 한도에 닿았으면 null을 돌려준다(→ 429). 동시에 30번 불러도 한도(5)만큼만 성공하는 것을 확인했다 (#18).
 
 **Realtime 채널 권한**
 - 채널 `room:{room_id}`는 **private 채널**로 만든다. `realtime.messages`에 RLS를 걸어 `is_room_member`인 사용자만 Presence에 참여할 수 있게 한다.
