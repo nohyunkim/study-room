@@ -67,4 +67,5 @@ React + TypeScript + Vite + Supabase, Cloudflare Pages 배포. 전체 계획은 
 - `npm run db:test`: `supabase/tests/`의 pgTAP 테스트 실행 (RLS·RPC 권한). 마이그레이션을 바꾸면 반드시 실행한다
 - `npm run db:types`: DB 스키마로 `src/types/database.ts` 재생성. 마이그레이션을 바꾸면 반드시 실행한다
 - 새 마이그레이션: `npx supabase migration new <이름>`
+- `npm run functions:serve`: Edge Function 로컬 실행 (`supabase/functions/.env`의 비밀값 사용, 이 파일은 커밋하지 않는다)
 - Supabase MCP는 로컬 DB에 **읽기 전용**으로 연결되어 있다. 스키마 변경은 MCP가 아니라 마이그레이션 파일로 한다.
