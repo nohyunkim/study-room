@@ -79,6 +79,64 @@ export type Database = {
           },
         ]
       }
+      room_timers: {
+        Row: {
+          break_sec: number
+          duration_sec: number
+          elapsed_before_sec: number
+          focus_sec: number
+          phase: string
+          room_id: string
+          round: number
+          started_at: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          break_sec?: number
+          duration_sec: number
+          elapsed_before_sec?: number
+          focus_sec?: number
+          phase?: string
+          room_id: string
+          round?: number
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          break_sec?: number
+          duration_sec?: number
+          elapsed_before_sec?: number
+          focus_sec?: number
+          phase?: string
+          room_id?: string
+          round?: number
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'room_timers_room_id_fkey'
+            columns: ['room_id']
+            isOneToOne: true
+            referencedRelation: 'rooms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'room_timers_updated_by_fkey'
+            columns: ['updated_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       rooms: {
         Row: {
           created_at: string
@@ -139,6 +197,117 @@ export type Database = {
       }
       join_room_by_code: { Args: { p_code: string }; Returns: string }
       regenerate_invite_code: { Args: { p_room_id: string }; Returns: string }
+      server_now: { Args: Record<PropertyKey, never>; Returns: string }
+      timer_configure: {
+        Args: { p_break_min: number; p_focus_min: number; p_room_id: string }
+        Returns: {
+          break_sec: number
+          duration_sec: number
+          elapsed_before_sec: number
+          focus_sec: number
+          phase: string
+          room_id: string
+          round: number
+          started_at: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'room_timers'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      timer_pause: {
+        Args: { p_room_id: string }
+        Returns: {
+          break_sec: number
+          duration_sec: number
+          elapsed_before_sec: number
+          focus_sec: number
+          phase: string
+          room_id: string
+          round: number
+          started_at: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'room_timers'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      timer_reset: {
+        Args: { p_room_id: string }
+        Returns: {
+          break_sec: number
+          duration_sec: number
+          elapsed_before_sec: number
+          focus_sec: number
+          phase: string
+          room_id: string
+          round: number
+          started_at: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'room_timers'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      timer_set_phase: {
+        Args: { p_phase: string; p_room_id: string }
+        Returns: {
+          break_sec: number
+          duration_sec: number
+          elapsed_before_sec: number
+          focus_sec: number
+          phase: string
+          room_id: string
+          round: number
+          started_at: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'room_timers'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      timer_start: {
+        Args: { p_room_id: string }
+        Returns: {
+          break_sec: number
+          duration_sec: number
+          elapsed_before_sec: number
+          focus_sec: number
+          phase: string
+          room_id: string
+          round: number
+          started_at: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'room_timers'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       transfer_ownership: {
         Args: { p_new_owner_id: string; p_room_id: string }
         Returns: undefined
