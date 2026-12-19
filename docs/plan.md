@@ -2,7 +2,7 @@
 
 같이 공부하는 온라인 스터디룸 웹서비스.
 
-- **프론트엔드**: React + TypeScript + Vite → Cloudflare Pages
+- **프론트엔드**: React + TypeScript + Vite → Cloudflare Workers (정적 자산, GitHub 연결 자동 배포)
 - **백엔드**: Supabase (Auth, Postgres, Realtime, Edge Functions)
 - **AI**: Gemini 무료 키. 제공사와 모델은 `supabase/functions/_shared/ai.ts` 한 파일과 환경변수로만 다룬다.
 - **원칙**: 모든 서비스를 무료 티어 안에서 운영한다.
@@ -29,7 +29,9 @@ study-room/
 ├─ index.html
 ├─ vite.config.ts
 ├─ public/
-│  └─ _redirects              # Cloudflare Pages SPA 폴백: /* /index.html 200
+│  └─ _headers                # 보안 헤더, /assets 장기 캐시
+├─ wrangler.jsonc             # Workers 정적 배포: dist/, 없는 주소는 index.html (SPA)
+├─ .node-version              # 빌드 Node 버전 (22)
 ├─ docs/
 │  ├─ plan.md                 # 이 문서
 │  └─ devlog.md               # 이슈별 개발 기록
@@ -70,7 +72,7 @@ study-room/
 
 | 위치 | 이름 | 설명 |
 |------|------|------|
-| 프론트 (`.env`, Cloudflare Pages 설정) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | 공개해도 되는 값만. RLS가 보안을 담당 |
+| 프론트 (`.env`, Cloudflare Workers 빌드 변수) | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | 공개해도 되는 값만. RLS가 보안을 담당 |
 | Edge Function (로컬: `supabase/functions/.env`, 클라우드: `supabase secrets set`) | `AI_PROVIDER` (예: `gemini`), `AI_MODEL`, `AI_API_KEY`, `AI_DAILY_LIMIT` (기본 5) | 서버에서만 사용. **`VITE_` 접두사를 절대 붙이지 않음** |
 | Edge Function (자동 주입) | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | service role 키는 함수 안에서만 사용 |
 
@@ -234,7 +236,7 @@ study-room/
 
 - **Supabase Free**: DB 용량, Realtime 동시 접속 수·메시지 수, Edge Function 호출 수에 한도가 있다. 1주일 동안 활동이 없으면 프로젝트가 일시정지되므로 데모 전에 확인한다.
 - **Supabase Auth 기본 SMTP**: 시간당 발송 수가 매우 적다. 개발 중에는 이메일 확인을 끄거나, 비밀번호 로그인 위주로 테스트한다.
-- **Cloudflare Pages Free**: 월 빌드 횟수 제한이 있으므로 main 푸시 때만 배포하고 PR은 프리뷰만 쓴다.
+- **Cloudflare Workers Free**: 정적 자산 요청은 무료이고, Workers Builds는 월 빌드 시간 한도가 있다. main 병합 때 배포하고 PR 브랜치는 미리보기 빌드만 쓴다.
 - **Realtime 절약**: 타이머는 상태가 바뀔 때만 쓰고, Presence는 상태가 바뀔 때만 `track`한다. 방을 나가면 채널을 `removeChannel`로 정리한다.
 
 ---
@@ -286,7 +288,12 @@ study-room/
 - **#20** `generate-quiz` Edge Function (로컬 실행, 로컬 secrets 설정)
 - **#21** 퀴즈 화면 (생성, 풀기, 남은 횟수 표시, 429 처리)
 - **#22** 에러·로딩 상태 정리, 모바일 레이아웃 점검
-- **#6** 클라우드 Supabase 프로젝트로 이전(`supabase db push`, secrets), Cloudflare Pages 배포 (`_redirects`, 환경변수), Realtime public 채널 허용 끄기. 무료 프로젝트 자리가 생기면 진행
+- **#6** 클라우드 Supabase 프로젝트로 이전(`supabase db push`, secrets), Cloudflare 배포, Realtime public 채널 허용 끄기
+  - [x] Cloudflare Workers를 GitHub와 연결 (main 자동 배포, PR 미리보기). 주소: `study-room.studymate-web-7c0b15.workers.dev`
+  - [x] 서버 주소가 없으면 빈 화면 대신 "준비 중" 화면
+  - [ ] 클라우드 Supabase 프로젝트 (무료 자리가 생기면): `supabase login` → `link` → `db push --dry-run` → `db push` → `functions deploy generate-quiz` → `secrets set --env-file supabase/functions/.env`
+  - [ ] 대시보드: Realtime public 채널 허용 끄기, Auth Site URL·Redirect URL을 배포 주소로, 이메일 확인 여부 결정
+  - [ ] Cloudflare 빌드 변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` 넣고 다시 배포
 - **#23** README 작성 (전체를 한 번에), 최종 배포
 
 ---
