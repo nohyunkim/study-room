@@ -1,6 +1,6 @@
 # StudyRoom 작업 규칙
 
-React + TypeScript + Vite + Supabase, Cloudflare Pages 배포. 전체 계획은 [docs/plan.md](docs/plan.md)를 따른다.
+React + TypeScript + Vite + Supabase, Cloudflare Workers(정적 자산) 배포. 전체 계획은 [docs/plan.md](docs/plan.md)를 따른다.
 
 ## 보안 (반드시 지킴)
 - **비밀키는 절대 코드에 넣지 않는다.** API 키, service role 키, 토큰을 소스·테스트·문서·커밋 메시지 어디에도 쓰지 않는다.
