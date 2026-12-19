@@ -294,7 +294,7 @@ study-room/
   - [ ] 클라우드 Supabase 프로젝트 (무료 자리가 생기면): `supabase login` → `link` → `db push --dry-run` → `db push` → `functions deploy generate-quiz` → `secrets set --env-file supabase/functions/.env`
   - [ ] 대시보드: Realtime public 채널 허용 끄기, Auth Site URL·Redirect URL을 배포 주소로, 이메일 확인 여부 결정
   - [ ] Cloudflare 빌드 변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` 넣고 다시 배포
-- **#23** README 작성 (전체를 한 번에), 최종 배포
+- **#23** README 작성 (전체를 한 번에), 최종 배포 (배포 주소 연결은 #6 체크리스트에서 마무리)
 
 ---
 
