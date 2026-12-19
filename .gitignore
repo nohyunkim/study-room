@@ -41,3 +41,8 @@ Thumbs.db
 skills-lock.json
 .mcp.json
 .impeccable/
+
+# 작업용 문서 (규칙·디자인 기준): 로컬에서만 쓴다
+CLAUDE.md
+PRODUCT.md
+DESIGN.md

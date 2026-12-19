@@ -23,7 +23,6 @@
 
 ```
 study-room/
-├─ CLAUDE.md                  # 작업 규칙
 ├─ .env.example               # 환경변수 목록 (값은 비움)
 ├─ .gitignore                 # .env, .env.* 제외 (.env.example만 허용)
 ├─ index.html
