@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import type { RoomMessageRow } from '@/features/chat/roomChat'
 import type { TimerRowFull } from '@/features/timer/useRoomTimer'
 import { STATUS_PRIORITY, type PresenceStatus, type SelectableStatus } from './status'
 
@@ -20,7 +21,8 @@ const MEMBERS_CHANGED = 'members_changed'
 /**
  * 방 private 채널("room:<id>")에 들어가 내 상태를 알리고 다른 멤버의 상태를 받는다.
  * - 직접 고른 상태(집중/휴식)를 보내고, 화면을 떠나면(탭 숨김) 자리비움으로 바꾼다.
- * - 방 타이머 행이 바뀌면 onTimerChange로 넘긴다. 같은 이름의 채널은 하나만 둘 수 있어 이 채널에 함께 붙인다.
+ * - 방 타이머 행이 바뀌면 onTimerChange로, 새 채팅 메시지는 onMessage로 넘긴다.
+ *   같은 이름의 채널은 하나만 둘 수 있어 이 채널에 함께 붙인다.
  * - 누군가 멤버 구성을 바꾸면(입장·나가기·강퇴·방장 넘기기 등) 알림을 보내 다른 화면이 다시 불러오게 한다.
  * 채널 권한은 realtime.messages의 RLS(방 멤버만)가 확인한다.
  */
@@ -30,6 +32,7 @@ export function useRoomPresence({
   enabled,
   onMembersChanged,
   onTimerChange,
+  onMessage,
 }: {
   roomId: string | undefined
   userId: string | undefined
@@ -37,6 +40,8 @@ export function useRoomPresence({
   onMembersChanged: () => void
   /** 방 타이머 행이 바뀌면 불린다. 같은 채널의 postgres_changes로 받는다 (room_timers의 RLS 적용). */
   onTimerChange?: (row: TimerRowFull) => void
+  /** 방에 새 채팅 메시지가 저장되면 불린다 (room_messages INSERT, RLS 적용) */
+  onMessage?: (row: RoomMessageRow) => void
 }) {
   const [present, setPresent] = useState<Record<string, PresenceInfo>>({})
   const [connection, setConnection] = useState<Connection>('connecting')
@@ -45,10 +50,12 @@ export function useRoomPresence({
   const channelRef = useRef<RealtimeChannel | null>(null)
   const onMembersChangedRef = useRef(onMembersChanged)
   const onTimerChangeRef = useRef(onTimerChange)
+  const onMessageRef = useRef(onMessage)
   useEffect(() => {
     onMembersChangedRef.current = onMembersChanged
     onTimerChangeRef.current = onTimerChange
-  }, [onMembersChanged, onTimerChange])
+    onMessageRef.current = onMessage
+  }, [onMembersChanged, onTimerChange, onMessage])
 
   const myStatus: PresenceStatus = hidden ? 'away' : chosen
 
@@ -84,6 +91,16 @@ export function useRoomPresence({
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'room_timers', filter: `room_id=eq.${roomId}` },
         (change) => onTimerChangeRef.current?.(change.new as TimerRowFull),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'room_messages',
+          filter: `room_id=eq.${roomId}`,
+        },
+        (change) => onMessageRef.current?.(change.new as RoomMessageRow),
       )
 
     // private 채널은 로그인 토큰으로 권한을 확인한다.

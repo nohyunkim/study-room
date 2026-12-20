@@ -152,6 +152,49 @@ export type Database = {
           },
         ]
       }
+      room_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: number
+          nickname: string
+          room_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: never
+          nickname: string
+          room_id: string
+          user_id?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: never
+          nickname?: string
+          room_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'room_messages_room_id_fkey'
+            columns: ['room_id']
+            isOneToOne: false
+            referencedRelation: 'rooms'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'room_messages_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       room_timers: {
         Row: {
           break_sec: number
@@ -318,6 +361,23 @@ export type Database = {
       join_room_by_code: { Args: { p_code: string }; Returns: string }
       refund_ai_quota: { Args: { p_usage_date?: string; p_user_id: string }; Returns: number }
       regenerate_invite_code: { Args: { p_room_id: string }; Returns: string }
+      send_room_message: {
+        Args: { p_body: string; p_room_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: number
+          nickname: string
+          room_id: string
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: '*'
+          to: 'room_messages'
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       server_now: { Args: Record<PropertyKey, never>; Returns: string }
       timer_configure: {
         Args: { p_break_min: number; p_focus_min: number; p_room_id: string }

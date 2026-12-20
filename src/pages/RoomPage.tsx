@@ -52,6 +52,8 @@ import { TodaySummary } from '@/features/timer/components/TodaySummary'
 import { timerPresence } from '@/features/timer/timerMath'
 import { useRoomTimer } from '@/features/timer/useRoomTimer'
 import { useNow } from '@/lib/useNow'
+import { RoomChat } from '@/features/chat/components/RoomChat'
+import { sendRoomMessage, useRoomMessages } from '@/features/chat/roomChat'
 
 type Confirm =
   | { kind: 'leave' }
@@ -85,12 +87,14 @@ export function RoomPage() {
   }
 
   const timer = useRoomTimer(roomId, status === 'ready')
+  const chat = useRoomMessages(roomId, status === 'ready')
   const presence = useRoomPresence({
     roomId,
     userId: meId || undefined,
     enabled: status === 'ready',
     onMembersChanged: refreshAll,
     onTimerChange: timer.applyRow,
+    onMessage: chat.receive,
   })
   const { notifyMembersChanged } = presence
 
@@ -106,9 +110,12 @@ export function RoomPage() {
 
   // 채널이 (다시) 연결되면 끊겨 있던 동안의 타이머 변경을 놓쳤을 수 있으니 한 번 다시 읽는다.
   const { reload: reloadTimer } = timer
+  const { reload: reloadChat } = chat
   useEffect(() => {
-    if (presence.connection === 'live') reloadTimer()
-  }, [presence.connection, reloadTimer])
+    if (presence.connection !== 'live') return
+    reloadTimer()
+    reloadChat()
+  }, [presence.connection, reloadTimer, reloadChat])
   const now = useNow(30_000)
 
   // 목록에 없는 사람이 채널에 나타나면 새로 들어온 멤버다. 한 사람당 한 번만 다시 불러온다.
@@ -214,7 +221,7 @@ export function RoomPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:gap-5 lg:grid-cols-[5fr_6fr] lg:grid-rows-[auto_auto_1fr]">
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr]">
               {timer.timer ? (
                 <SharedTimer
                   timer={timer.timer}
@@ -265,7 +272,7 @@ export function RoomPage() {
 
               <section
                 aria-labelledby="hall-title"
-                className="flex flex-col rounded-xl border border-line bg-surface lg:col-start-2 lg:row-span-3 lg:row-start-1"
+                className="flex flex-col rounded-xl border border-line bg-surface lg:col-start-2 lg:row-span-2 lg:row-start-1"
               >
                 <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-2.5">
                   <div className="flex items-baseline gap-3">
@@ -295,6 +302,21 @@ export function RoomPage() {
                   ))}
                 </div>
               </section>
+
+              <RoomChat
+                messages={chat.messages}
+                status={chat.status}
+                meId={meId}
+                names={Object.fromEntries(room.members.map((m) => [m.userId, m.nickname]))}
+                now={now}
+                onRetry={chat.reload}
+                onSend={async (body) => {
+                  const result = await sendRoomMessage(room.id, body)
+                  if (!result.ok) return result.error
+                  chat.receive(result.message)
+                  return null
+                }}
+              />
 
               <section
                 aria-labelledby="members-title"

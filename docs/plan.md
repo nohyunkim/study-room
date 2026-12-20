@@ -167,6 +167,18 @@ study-room/
 | count | int | |
 | | | PK (user_id, usage_date) |
 
+### room_messages (#57)
+| 컬럼 | 타입 | 비고 |
+|------|------|------|
+| id | bigint | identity, 정렬 기준 |
+| room_id | uuid | FK → rooms, on delete cascade |
+| user_id | uuid | FK → profiles, on delete set null |
+| nickname | text | 보낼 때의 닉네임 (나간 사람 표시용) |
+| body | text | 앞뒤 공백 제거 후 1~300자 |
+| created_at | timestamptz | |
+
+멤버만 읽고(RLS), 쓰기는 `send_room_message(room_id, body)` RPC로만 한다. 10초에 5개를 넘으면 `TOO_FAST`, 방마다 최근 200개만 남긴다. 새 메시지는 방 채널의 postgres_changes(INSERT)로 받는다.
+
 ### 참여자 상태 (DB 테이블 없음)
 집중 중·휴식 중·자리비움 같은 상태는 Realtime **Presence**의 payload(`{user_id, nickname, status}`)로만 주고받는다. DB 쓰기가 없어서 무료 티어 부담이 작다.
 
@@ -295,7 +307,11 @@ study-room/
   - [ ] Cloudflare 빌드 변수 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` 넣고 다시 배포
 - **#23** README 작성 (전체를 한 번에), 최종 배포 (배포 주소 연결은 #6 체크리스트에서 마무리)
 
+### 추가 기능
+- **#55** 저장소 정리 (README 간결화, 작업용 문서 제외)
+- **#57** 방 채팅 (최근 메시지 저장, 실시간 전달, 도배 제한)
+
 ---
 
 ## 9. 나중에 할 것 (이번 범위 밖)
-- 소셜 로그인, 방 채팅, 공부 시간 통계·랭킹, 퀴즈 오답 노트
+- 소셜 로그인, 공부 시간 통계·랭킹, 퀴즈 오답 노트
