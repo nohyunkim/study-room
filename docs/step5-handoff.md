@@ -4,8 +4,10 @@
 
 - Issue #67 / `issue/67-test-automation`: main 기반 테스트, CI, 개발 환경 개선. PR #66의 AI 스키마를 포함하지 않는다.
 - PR #66 / `issue/65-ai-quiz-reliability`: Draft, main 기반 AI 안정성 작업. 현재 로컬 DB에는 이 PR의 쿼터 마이그레이션이 적용되어 있다.
+- PR #68 / `issue/67-test-automation`: 이 문서와 main 기반 CI·E2E 작업.
+- PR #69 / `issue/67-ai-integration`: Base PR #66. 로컬 HTTP Gemini 대역과 실제 로컬 DB를 연결한 25개 AI 통합 검증. #68의 날짜 경계 수정도 최종 병합 전에 필요하다.
 - 이 브랜치의 `20261224010000_today_summary_kst_boundary.sql`은 main의 11개 마이그레이션 뒤에 적용되는 열두 번째 파일이다. PR #66의 열두 번째 파일은 별개다. 두 PR이 합쳐지면 둘 다 필요하다.
-- AI HTTP 대역 통합 테스트는 PR #66의 코드와 스키마에 의존한다. #67에 섞지 않고 #66을 base로 한 후속 PR에 둔다.
+- AI HTTP 대역 통합 테스트는 PR #66의 코드와 스키마에 의존한다. #68에 섞지 않고 #66을 base로 한 #69에 둔다. #66의 기존 pgTAP 날짜 경계 fixture는 #68의 수정 함수가 적용된 DB에서 4개 실패하므로 재기반할 때 갱신해야 한다.
 
 ## 개발 환경
 
@@ -40,11 +42,11 @@ E2E는 `127.0.0.1` 또는 `localhost`의 Supabase만 허용하고 실행별 고�
 
 - SR-06: 로컬 브라우저 E2E와 독립 DB 검증을 추가했다. GitHub Actions 실제 실행은 PR 생성 후 확인한다.
 - SR-13: 없는 `seed.sql` 참조를 제거하고 Seed를 비활성화했다. 저장소에는 필수 시드 데이터가 없다.
-- SR-14: `analytics.enabled: false`로 신규 로컬 환경에서 로그 수집을 끈다. 고유 프로젝트 `sr14-cb1968b5`, 544xx 포트의 새 스택은 기동했고 Vector 컨테이너 없이 핵심 서비스가 건강 상태를 유지했다. pgTAP 177개와 E2E 16개가 이 스택에서 통과했다. 해당 테스트 스택과 전용 볼륨만 정리했다. 기존 `supabase_vector_study-room` 컨테이너는 이전 설정으로 생성되어 여전히 재시작 중이다. Docker TCP 2375를 열지 않았다. 이는 Vector 기능 복구가 아닌 신규 환경의 로그 수집 비활성화다.
+- SR-14: 기존 Vector 로그에서 Docker 로그 소스가 `192.168.65.254:2375` 연결 거부로 반복 실패하는 것을 확인했다. `analytics.enabled: false`로 신규 로컬 환경에서 로그 수집을 끈다. 고유 프로젝트 `sr14-cb1968b5`, 544xx 포트의 새 스택은 기동했고 Vector 컨테이너 없이 핵심 서비스가 건강 상태를 유지했다. pgTAP 177개와 E2E 16개가 이 스택에서 통과했다. 해당 테스트 스택과 전용 볼륨만 정리했다. 기존 `supabase_vector_study-room` 컨테이너는 이전 설정으로 생성되어 여전히 재시작 중이다. Docker TCP 2375를 열지 않았다. 이는 Vector 기능 복구가 아닌 신규 환경의 로그 수집 비활성화다.
 
 ## 남은 확인과 배포 순서
 
-PR #67의 Actions·Cloudflare Preview 결과와 신규 격리 Supabase 전체 스택을 확인한다. AI 통합 테스트 19개 스크립트의 위치와 비밀값 제거는 후속 의존 PR에서 확인한다. 실제 Gemini 호출은 하지 않는다.
+PR #68의 Actions 최종 결과를 확인한다. #69의 AI 통합 검증은 로컬 HTTP 대역으로 25개가 통과했으며 테스트 계정은 정리됐다. 이전 임시 스크립트는 접근 가능한 임시 폴더에서 찾지 못해 재구성했다. Deno Edge Runtime HTTP 라우팅은 아직 직접 검증하지 않았다. 실제 Gemini 호출은 하지 않는다.
 
 병합 및 운영 배포 순서는 #67 CI 통과와 리뷰 → #66의 main 재기반·AI 의존 테스트 및 리뷰 → 각 PR 별도 병합 → 운영 Supabase 상태·백업·마이그레이션 확인 → 운영 DB 마이그레이션 → Edge Function → 프런트엔드 순이다. 이 문서는 운영 작업 승인 또는 완료를 뜻하지 않는다.
 

@@ -140,8 +140,29 @@ export async function ensureAppServer(supabaseConfig, port = 5175) {
         VITE_SUPABASE_PUBLISHABLE_KEY: supabaseConfig.publishableKey,
       },
       stdio: 'pipe',
+      detached: !isWin,
     },
   )
+
+  async function stopCreatedServer() {
+    if (!child.pid) return
+    if (isWin) {
+      await new Promise((resolve) => {
+        const killer = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+          stdio: 'ignore',
+        })
+        killer.once('exit', resolve)
+        killer.once('error', resolve)
+      })
+    } else {
+      // npx launches Vite as a child; terminate only this test's process group.
+      try {
+        process.kill(-child.pid, 'SIGTERM')
+      } catch (error) {
+        if (error.code !== 'ESRCH') throw error
+      }
+    }
+  }
 
   let logs = ''
   child.stdout?.on('data', (d) => {
@@ -155,26 +176,13 @@ export async function ensureAppServer(supabaseConfig, port = 5175) {
     if (await isHttpReady(baseUrl)) {
       return {
         baseUrl,
-        stop: async () => {
-          if (child.killed) return
-          if (isWin && child.pid) {
-            await new Promise((resolve) => {
-              const killer = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
-                stdio: 'ignore',
-              })
-              killer.once('exit', resolve)
-              killer.once('error', resolve)
-            })
-          } else {
-            child.kill('SIGTERM')
-          }
-        },
+        stop: stopCreatedServer,
       }
     }
     await new Promise((r) => setTimeout(r, 250))
   }
 
-  child.kill('SIGTERM')
+  await stopCreatedServer()
   throw new Error(`Vite server did not start on ${baseUrl}:\n${logs}`)
 }
 
