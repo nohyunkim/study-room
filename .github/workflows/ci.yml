@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       SUPABASE_TELEMETRY_DISABLED: '1'
@@ -37,8 +37,11 @@ jobs:
         run: npx supabase start --exclude vector,logflare
       - name: Verify migrations and pgTAP in an independent database
         run: node scripts/verify-fresh-db.mjs --compare-live
-      - name: Install Chromium
-        run: npx playwright-core install --with-deps chromium
+      - name: Select runner Chrome for Playwright
+        run: |
+          chrome_path=$(command -v google-chrome)
+          test -x "$chrome_path"
+          echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$chrome_path" >> "$GITHUB_ENV"
       - name: Browser E2E
         timeout-minutes: 8
         run: npm run test:e2e
