@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { SessionContext } from './session'
@@ -7,13 +7,16 @@ import { SessionContext } from './session'
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [session, setSession] = useState<Session | null>(null)
+  const [signedOut, setSignedOut] = useState(false)
   const [profile, setProfile] = useState<{ userId: string; nickname: string } | null>(null)
 
   useEffect(() => {
     // INITIAL_SESSION 이벤트로 저장된 세션도 함께 받는다.
     // 콜백 안에서 다른 supabase 호출을 기다리면 잠금이 걸릴 수 있어서 상태만 바꾼다.
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next)
+      if (event === 'SIGNED_OUT') setSignedOut(true)
+      else if (event === 'SIGNED_IN') setSignedOut(false)
       setLoading(false)
     })
     return () => data.subscription.unsubscribe()
@@ -38,9 +41,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // 다른 계정으로 바뀌었을 때 이전 닉네임이 잠깐 보이지 않게 사용자 id까지 맞춰 본다.
   const nickname = profile && profile.userId === userId ? profile.nickname : null
+  const clearSignedOut = useCallback(() => setSignedOut(false), [])
 
   return (
-    <SessionContext.Provider value={{ loading, session, nickname }}>
+    <SessionContext.Provider value={{ loading, session, signedOut, clearSignedOut, nickname }}>
       {children}
     </SessionContext.Provider>
   )
