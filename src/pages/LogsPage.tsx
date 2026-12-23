@@ -29,10 +29,12 @@ export function LogsPage() {
   const [deleting, setDeleting] = useState<StudyLog | null>(null)
   // "오늘·어제" 묶음이 자정을 넘기면 바뀌도록 가끔 갱신한다
   const now = useNow(60_000)
-  const { usage, setUsage } = useQuizUsage(userId)
+  const quizUsage = useQuizUsage(userId)
   const quizzes = useMyQuizzes(userId)
-  const generator = useGenerateQuiz(setUsage)
-  const remaining = usage ? Math.max(0, usage.limit - usage.used) : null
+  const generator = useGenerateQuiz(quizUsage.setUsage, quizUsage.reload)
+  const remaining = quizUsage.usage
+    ? Math.max(0, quizUsage.usage.limit - quizUsage.usage.used)
+    : null
 
   const writeButton = (
     <Button size="lg" className="h-10 px-4" onClick={() => setTarget({ kind: 'create' })}>
@@ -61,19 +63,39 @@ export function LogsPage() {
             <p className="mt-1 text-[14px] text-ink-muted">
               나만 볼 수 있어요. 공부한 내용을 남겨 두고 복습에 써요.
             </p>
-            {remaining !== null && logs.length > 0 && (
+            {logs.length > 0 && quizUsage.status === 'ready' && remaining !== null && (
               <p className="mt-2 flex items-center gap-1.5 text-[13px] text-ink-muted">
-                <Sparkles className="size-3.5 text-wine-600" aria-hidden />
+                <Sparkles className="size-3.5 shrink-0 text-wine-600" aria-hidden />
                 {remaining > 0 ? (
                   <span className="tabular">
                     기록으로 AI 복습 퀴즈를 만들 수 있어요 · 오늘{' '}
                     <span className="font-semibold text-ink">{remaining}회</span> 남음 (하루{' '}
-                    {usage?.limit}회)
+                    {quizUsage.usage?.limit}회)
                   </span>
                 ) : (
                   <span>오늘 퀴즈를 모두 만들었어요. 한국 시간 자정에 다시 채워져요.</span>
                 )}
               </p>
+            )}
+            {logs.length > 0 && quizUsage.status === 'error' && (
+              <div
+                role="alert"
+                className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-destructive"
+              >
+                <span className="tabular">
+                  {quizUsage.stale && remaining !== null
+                    ? `이전 기준 오늘 ${remaining}회 남음 · 최신 사용량을 확인하지 못했어요.`
+                    : (quizUsage.errorMessage ?? '오늘 AI 퀴즈 남은 횟수를 확인하지 못했어요.')}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2.5 text-[12px]"
+                  onClick={quizUsage.reload}
+                >
+                  다시 확인
+                </Button>
+              </div>
             )}
           </div>
           {logs.length > 0 && writeButton}
