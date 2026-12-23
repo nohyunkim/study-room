@@ -46,7 +46,7 @@ E2E는 `127.0.0.1` 또는 `localhost`의 Supabase만 허용하고 실행별 고�
 
 ## 남은 확인과 배포 순서
 
-PR #68의 Actions 최종 결과를 확인한다. #69의 AI 통합 검증은 로컬 HTTP 대역으로 25개가 통과했으며 테스트 계정은 정리됐다. 이전 임시 스크립트는 접근 가능한 임시 폴더에서 찾지 못해 재구성했다. Deno Edge Runtime HTTP 라우팅은 아직 직접 검증하지 않았다. 실제 Gemini 호출은 하지 않는다.
+PR #68의 Actions는 73개 Vitest, 신규 DB 마이그레이션 12개·pgTAP 177개, public 스키마 일치, 브라우저 E2E 16개를 통과했다. Cloudflare Preview도 통과했다. #69의 AI 통합 검증은 로컬 HTTP 대역으로 25개가 통과했고 Cloudflare Preview도 통과했다. 테스트 계정은 모두 정리됐다. 이전 임시 스크립트는 접근 가능한 임시 폴더에서 찾지 못해 재구성했다. #69에는 아직 GitHub Actions 검증이 없고 Deno Edge Runtime HTTP 라우팅도 직접 검증하지 않았다. 실제 Gemini 호출은 하지 않는다.
 
 병합 및 운영 배포 순서는 #67 CI 통과와 리뷰 → #66의 main 재기반·AI 의존 테스트 및 리뷰 → 각 PR 별도 병합 → 운영 Supabase 상태·백업·마이그레이션 확인 → 운영 DB 마이그레이션 → Edge Function → 프런트엔드 순이다. 이 문서는 운영 작업 승인 또는 완료를 뜻하지 않는다.
 
