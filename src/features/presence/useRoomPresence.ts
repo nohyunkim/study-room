@@ -73,9 +73,11 @@ export function useRoomPresence({
       config: { private: true, presence: { key: userId } },
     })
     channelRef.current = channel
+    const active = () => !cancelled && channelRef.current === channel
 
     channel
       .on('presence', { event: 'sync' }, () => {
+        if (!active()) return
         const next: Record<string, PresenceInfo> = {}
         for (const [key, metas] of Object.entries(channel.presenceState<PresencePayload>())) {
           // 여러 탭으로 접속했으면 가장 적극적인 상태(집중 > 휴식 > 자리비움)를 대표로 쓴다.
@@ -86,11 +88,16 @@ export function useRoomPresence({
         }
         setPresent(next)
       })
-      .on('broadcast', { event: MEMBERS_CHANGED }, () => onMembersChangedRef.current())
+      .on('broadcast', { event: MEMBERS_CHANGED }, () => {
+        if (active()) onMembersChangedRef.current()
+      })
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'room_timers', filter: `room_id=eq.${roomId}` },
-        (change) => onTimerChangeRef.current?.(change.new as TimerRowFull),
+        (change) => {
+          const row = change.new as TimerRowFull
+          if (active() && row.room_id === roomId) onTimerChangeRef.current?.(row)
+        },
       )
       .on(
         'postgres_changes',
@@ -100,22 +107,31 @@ export function useRoomPresence({
           table: 'room_messages',
           filter: `room_id=eq.${roomId}`,
         },
-        (change) => onMessageRef.current?.(change.new as RoomMessageRow),
+        (change) => {
+          const row = change.new as RoomMessageRow
+          if (active() && row.room_id === roomId) onMessageRef.current?.(row)
+        },
       )
 
     // private 채널은 로그인 토큰으로 권한을 확인한다.
-    supabase.realtime.setAuth().then(() => {
-      if (cancelled) return
-      channel.subscribe((status) => {
-        if (status === 'SUBSCRIBED') setConnection('live')
-        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setConnection('error')
-        else if (status === 'CLOSED') setConnection('connecting')
+    supabase.realtime
+      .setAuth()
+      .then(() => {
+        if (!active()) return
+        channel.subscribe((status) => {
+          if (!active()) return
+          if (status === 'SUBSCRIBED') setConnection('live')
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setConnection('error')
+          else if (status === 'CLOSED') setConnection('connecting')
+        })
       })
-    })
+      .catch(() => {
+        if (active()) setConnection('error')
+      })
 
     return () => {
       cancelled = true
-      channelRef.current = null
+      if (channelRef.current === channel) channelRef.current = null
       setConnection('connecting')
       setPresent({})
       supabase.removeChannel(channel)

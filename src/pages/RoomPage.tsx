@@ -68,6 +68,10 @@ type Confirm =
  */
 export function RoomPage() {
   const { roomId } = useParams()
+  return <RoomContent key={roomId} roomId={roomId} />
+}
+
+function RoomContent({ roomId }: { roomId: string | undefined }) {
   const navigate = useNavigate()
   const { session, nickname } = useSession()
   const meId = session?.user.id ?? ''
