@@ -19,6 +19,8 @@ jobs:
     env:
       SUPABASE_TELEMETRY_DISABLED: '1'
       SUPABASE_NO_UPDATE_NOTIFIER: '1'
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_PUBLISHABLE_KEY: ci-local-placeholder
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
