@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Pencil } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { formatMinutes } from '@/lib/format'
+import { goalProgress } from '@/features/study-logs/studySummary'
 
 export type TodaySummaryProps = {
   /** 오늘(한국 시간) 남긴 학습 기록의 공부 시간 합계. 불러오는 중이면 null */
@@ -9,17 +11,26 @@ export type TodaySummaryProps = {
   goalMin: number | null
   /** 있으면 목표 칸을 눌러 목표를 바꿀 수 있다 */
   onEditGoal?: () => void
+  /** Keep the last successful total visible, but make a failed refresh explicit. */
+  loadError?: boolean
+  onRetry?: () => void
   /** 맨 아래에 붙는 줄 (예: 학습 기록 바로가기) */
   footer?: ReactNode
 }
 
 /** 오늘 내 공부 · 목표 달성률 · 목표까지 남은 시간 (3칸 통계 줄) */
-export function TodaySummary({ studiedMin, goalMin, onEditGoal, footer }: TodaySummaryProps) {
+export function TodaySummary({
+  studiedMin,
+  goalMin,
+  onEditGoal,
+  loadError,
+  onRetry,
+  footer,
+}: TodaySummaryProps) {
   const loading = studiedMin === null || goalMin === null
   const studied = studiedMin ?? 0
   const goal = goalMin ?? 0
-  const pct = goal > 0 ? Math.round((studied / goal) * 100) : 0
-  const left = Math.max(goal - studied, 0)
+  const { percent: pct, barPercent, remainingMin: left } = goalProgress(studied, goal)
   const goalLabel = goalMin === null ? '목표' : `목표 ${formatMinutes(goalMin)}`
 
   return (
@@ -53,18 +64,31 @@ export function TodaySummary({ studiedMin, goalMin, onEditGoal, footer }: TodayS
             className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-wine-100"
             role="progressbar"
             aria-label="오늘 목표 달성률"
-            aria-valuenow={loading ? undefined : Math.min(pct, 100)}
+            aria-valuenow={loading ? undefined : barPercent}
             aria-valuemin={0}
             aria-valuemax={100}
           >
             <div
               className="h-full rounded-full bg-wine-700 transition-[width] duration-500 ease-out"
-              style={{ width: `${loading ? 0 : Math.min(pct, 100)}%` }}
+              style={{ width: `${loading ? 0 : barPercent}%` }}
             />
           </div>
         </div>
         <Stat label="목표까지" value={loading ? '–' : left === 0 ? '달성!' : formatMinutes(left)} />
       </div>
+      {loadError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2 border-t border-line px-3 py-2 text-[13px] text-destructive sm:px-5"
+        >
+          <span>오늘 학습 시간을 새로 확인하지 못했어요.</span>
+          {onRetry && (
+            <Button variant="outline" size="sm" onClick={onRetry}>
+              다시 시도
+            </Button>
+          )}
+        </div>
+      )}
       {footer && <div className="border-t border-line">{footer}</div>}
     </section>
   )

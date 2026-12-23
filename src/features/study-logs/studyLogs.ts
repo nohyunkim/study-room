@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { isNetworkError, NETWORK_MESSAGE } from '@/lib/networkError'
 import { kstDayStart } from '@/lib/format'
+import { cursorFilter, LOG_PAGE_SIZE, mergePage, pageResult, type LogCursor } from './logPage'
 
 // 학습 기록 읽기·쓰기. 권한은 study_logs의 RLS(본인만)가 판단한다.
 
@@ -106,8 +107,6 @@ export async function deleteLog(id: string) {
     : '기록을 지우지 못했어요. 잠시 후 다시 시도해 주세요.'
 }
 
-const PAGE_SIZE = 30
-
 /** 내 기록을 최신순으로. 30개씩 더 불러온다. */
 export function useStudyLogs(userId: string | undefined) {
   const [logs, setLogs] = useState<StudyLog[]>([])
@@ -115,24 +114,40 @@ export function useStudyLogs(userId: string | undefined) {
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [version, setVersion] = useState(0)
-  const reload = useCallback(() => setVersion((v) => v + 1), [])
+  const scope = `${userId ?? ''}:${version}`
+  const scopeRef = useRef(scope)
+  useEffect(() => {
+    scopeRef.current = scope
+  }, [scope])
+  const cursorRef = useRef<LogCursor | null>(null)
+  const inFlightRef = useRef(false)
+  const reload = useCallback(() => {
+    inFlightRef.current = false
+    setLoadingMore(false)
+    setStatus('loading')
+    setVersion((v) => v + 1)
+  }, [])
 
   useEffect(() => {
     if (!userId) return
     let cancelled = false
+    inFlightRef.current = false
     void supabase
       .from('study_logs')
       .select(SELECT)
       .order('created_at', { ascending: false })
-      .range(0, PAGE_SIZE - 1)
+      .order('id', { ascending: false })
+      .limit(LOG_PAGE_SIZE + 1)
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) {
           setStatus('error')
           return
         }
-        setLogs((data as Row[]).map(toLog))
-        setHasMore(data.length === PAGE_SIZE)
+        const page = pageResult((data as Row[]).map(toLog))
+        setLogs(page.rows)
+        cursorRef.current = page.cursor
+        setHasMore(page.hasMore)
         setStatus('ready')
       })
     return () => {
@@ -140,28 +155,49 @@ export function useStudyLogs(userId: string | undefined) {
     }
   }, [userId, version])
 
+  // A second tab may have added or removed records while this tab was hidden.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') reload()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [reload])
+
   const loadMore = useCallback(async () => {
+    if (inFlightRef.current || !hasMore || !cursorRef.current || !userId) return null
+    inFlightRef.current = true
+    const requestScope = scopeRef.current
+    const cursor = cursorRef.current
     setLoadingMore(true)
     const { data, error } = await supabase
       .from('study_logs')
       .select(SELECT)
       .order('created_at', { ascending: false })
-      .range(logs.length, logs.length + PAGE_SIZE - 1)
+      .order('id', { ascending: false })
+      .or(cursorFilter(cursor))
+      .limit(LOG_PAGE_SIZE + 1)
+    if (scopeRef.current !== requestScope) return null
+    inFlightRef.current = false
     setLoadingMore(false)
     if (error) return '기록을 더 불러오지 못했어요.'
-    const more = (data as Row[]).map(toLog)
-    // 그 사이 새 기록이 생기면 같은 기록이 두 번 올 수 있어 id로 거른다.
-    setLogs((prev) => [...prev, ...more.filter((m) => !prev.some((p) => p.id === m.id))])
-    setHasMore(data.length === PAGE_SIZE)
+    const page = pageResult((data as Row[]).map(toLog))
+    setLogs((prev) => mergePage(prev, page.rows))
+    cursorRef.current = page.cursor
+    setHasMore(page.hasMore)
     return null
-  }, [logs.length])
+  }, [hasMore, userId])
 
   return { logs, status, hasMore, loadingMore, loadMore, reload }
 }
 
 /** 오늘(한국 시간) 내가 남긴 기록의 합계 */
 export function useTodayStudy(userId: string | undefined) {
-  const [today, setToday] = useState<{ minutes: number; count: number } | null>(null)
+  const [state, setState] = useState<{
+    userId: string | undefined
+    today: { minutes: number; count: number } | null
+    status: 'loading' | 'ready' | 'error'
+  }>({ userId, today: null, status: 'loading' })
   const [version, setVersion] = useState(0)
   const reload = useCallback(() => setVersion((v) => v + 1), [])
 
@@ -169,20 +205,36 @@ export function useTodayStudy(userId: string | undefined) {
     if (!userId) return
     let cancelled = false
     void supabase
-      .from('study_logs')
-      .select('duration_min')
-      .gte('created_at', kstDayStart(Date.now()).toISOString())
+      .rpc('today_study_summary')
+      .single()
       .then(({ data, error }) => {
-        if (cancelled || error) return
-        setToday({
-          minutes: data.reduce((sum, r) => sum + r.duration_min, 0),
-          count: data.length,
-        })
+        if (cancelled) return
+        if (error || !data) {
+          setState((prev) => ({
+            userId,
+            today: prev.userId === userId ? prev.today : null,
+            status: 'error',
+          }))
+        } else {
+          setState({
+            userId,
+            today: { minutes: Number(data.minutes), count: Number(data.count) },
+            status: 'ready',
+          })
+        }
       })
     return () => {
       cancelled = true
     }
   }, [userId, version])
 
-  return { today, reload }
+  // A long-open room must start a new daily total after midnight in Korea.
+  useEffect(() => {
+    if (!userId) return
+    const nextMidnight = kstDayStart(Date.now()).getTime() + 86_400_000
+    const timer = window.setTimeout(() => reload(), Math.max(1, nextMidnight - Date.now() + 100))
+    return () => window.clearTimeout(timer)
+  }, [userId, version, reload])
+
+  return { today: state.userId === userId ? state.today : null, status: state.status, reload }
 }

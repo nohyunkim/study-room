@@ -340,6 +340,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      today_study_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: { minutes: number; count: number }[]
+      }
       consume_ai_quota: { Args: { p_limit: number; p_user_id: string }; Returns: number }
       create_room: {
         Args: { p_max_members?: number; p_name: string }
