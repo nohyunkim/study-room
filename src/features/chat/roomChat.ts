@@ -33,24 +33,36 @@ export function useRoomMessages(roomId: string | undefined, enabled: boolean) {
         if (cancelled) return
         if (error || !data) setState((s) => ({ status: 'error', messages: s.messages }))
         // 다시 불러오는 사이 실시간으로 받은 메시지도 잃지 않게 합친다.
-        else setState((s) => ({ status: 'ready', messages: merge(s.messages, data) }))
+        else
+          setState((s) => ({
+            status: 'ready',
+            messages: mergeRoomMessages(roomId, s.messages, data),
+          }))
       })
     return () => {
       cancelled = true
     }
   }, [roomId, enabled, version])
 
-  const receive = useCallback((row: RoomMessageRow) => {
-    setState((s) => ({ ...s, messages: merge(s.messages, [row]) }))
-  }, [])
+  const receive = useCallback(
+    (row: RoomMessageRow) => {
+      if (!enabled || !roomId || row.room_id !== roomId) return
+      setState((s) => ({ ...s, messages: mergeRoomMessages(roomId, s.messages, [row]) }))
+    },
+    [enabled, roomId],
+  )
 
   return { ...state, reload, receive }
 }
 
-/** id 순으로 합치고 같은 id는 하나만 남긴다. 화면에는 최근 PAGE*2개까지만 둔다. */
-function merge(current: RoomMessageRow[], incoming: RoomMessageRow[]) {
-  const byId = new Map(current.map((m) => [m.id, m]))
-  for (const m of incoming) byId.set(m.id, m)
+/** 현재 방의 메시지만 id 순으로 합친다. 화면에는 최근 PAGE*2개까지만 둔다. */
+export function mergeRoomMessages(
+  roomId: string,
+  current: RoomMessageRow[],
+  incoming: RoomMessageRow[],
+) {
+  const byId = new Map(current.filter((m) => m.room_id === roomId).map((m) => [m.id, m]))
+  for (const m of incoming) if (m.room_id === roomId) byId.set(m.id, m)
   return [...byId.values()].sort((a, b) => a.id - b.id).slice(-PAGE * 2)
 }
 
