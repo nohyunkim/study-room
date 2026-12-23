@@ -79,6 +79,18 @@ export function LogsPage() {
           {logs.length > 0 && writeButton}
         </div>
 
+        {status === 'error' && logs.length > 0 && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-[14px] text-ink"
+          >
+            <span>기록을 새로 불러오지 못했어요. 이전 목록을 보여주고 있어요.</span>
+            <Button variant="outline" size="sm" onClick={reload}>
+              다시 시도
+            </Button>
+          </div>
+        )}
+
         {status === 'loading' ? (
           <div className="flex flex-col gap-3" aria-busy>
             {[0, 1, 2].map((i) => (

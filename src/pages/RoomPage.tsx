@@ -237,6 +237,8 @@ export function RoomPage() {
               <TodaySummary
                 studiedMin={today.today?.minutes ?? null}
                 goalMin={goal.minutes}
+                loadError={today.status === 'error'}
+                onRetry={today.reload}
                 onEditGoal={() => setGoalOpen(true)}
                 footer={
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
