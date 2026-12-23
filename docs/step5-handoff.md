@@ -1,0 +1,51 @@
+# STEP 5 상태와 재현 안내
+
+## 브랜치와 의존 관계
+
+- Issue #67 / `issue/67-test-automation`: main 기반 테스트, CI, 개발 환경 개선. PR #66의 AI 스키마를 포함하지 않는다.
+- PR #66 / `issue/65-ai-quiz-reliability`: Draft, main 기반 AI 안정성 작업. 현재 로컬 DB에는 이 PR의 쿼터 마이그레이션이 적용되어 있다.
+- 이 브랜치의 `20261224010000_today_summary_kst_boundary.sql`은 main의 11개 마이그레이션 뒤에 적용되는 열두 번째 파일이다. PR #66의 열두 번째 파일은 별개다. 두 PR이 합쳐지면 둘 다 필요하다.
+- AI HTTP 대역 통합 테스트는 PR #66의 코드와 스키마에 의존한다. #67에 섞지 않고 #66을 base로 한 후속 PR에 둔다.
+
+## 개발 환경
+
+Node 22.16.0, npm, Docker Desktop, Chromium을 준비한다. `.env.example`의 공개 Supabase URL과 publishable key를 참고한다. 운영 프로젝트 값은 사용하지 않는다.
+
+```sh
+npm ci
+npx supabase start
+npx playwright-core install chromium
+npm run typecheck
+npm run lint
+npm run format:check
+npm test
+npm run build
+npm run test:db:fresh
+npm run test:e2e
+```
+
+`test:db:fresh`는 고유 이름의 임시 PostgreSQL 컨테이너에 최소 Auth·Realtime 계약, 현재 브랜치 마이그레이션, 전체 pgTAP을 적용하고 해당 컨테이너만 종료한다. 기존 Supabase DB를 스키마 소스로 사용하지 않는다. `--compare-live`는 읽기 전용으로 현재 로컬 DB와 public 스키마를 비교하고 다르면 실패한다. CI의 새 스택은 정확히 일치해야 한다. PR #66 스키마가 남은 기존 로컬 DB와 비교할 때에는 `node scripts/verify-fresh-db.mjs --compare-live --allow-live-diff`로 예상한 차이를 보고한다.
+
+E2E는 `127.0.0.1` 또는 `localhost`의 Supabase만 허용하고 실행별 고유 계정을 만든다. 실패 화면은 `test-results/e2e/<run-id>/`에 저장한다. `test-results/`는 Git에서 제외한다. Supabase CLI에서 사용자 홈에 쓸 권한이 없는 환경은 `SUPABASE_TELEMETRY_DISABLED=1`을 설정한다. 이는 CLI 사용량 전송 설정이며 Vector 로그 수집과 별개다.
+
+## E2E 실패 재현과 수정
+
+수정 전 `node tests/e2e/core.mjs`은 방·기록 검증 14개 뒤 `getByText('6시간 20분')`에서 10초 타임아웃이 났다. 실제 화면은 `0분`, 같은 사용자 `today_study_summary()` RPC는 `[{"minutes":0,"count":0}]`이었다. 기록 조회에서는 같은 사용자의 35개 기록과 당일 `created_at`이 확인됐다.
+
+원인은 `20261223194000_study_log_accuracy.sql`의 `date AT TIME ZONE` 식이다. PostgreSQL이 이 식을 `timestamp without time zone`으로 계산해 한국 자정 대신 UTC 09:00부터 집계했다. 새 마이그레이션에서 날짜를 `timestamp`로 명시 변환한 뒤 한국 시간대를 적용했다. pgTAP은 신규 기록 포함과 자정 경계를 검증하고, E2E는 RPC의 380분·37건과 화면의 합계·목표율을 검증한다.
+
+스크립트 기동 전 별도 실패도 있었다. Supabase CLI가 샌드박스 밖 `.supabase/telemetry.json`에 쓰려다 `EPERM`으로 종료했다. 이는 브라우저 또는 앱 결함이 아니며 위 환경변수로 해결했다.
+
+## SR 상태
+
+- SR-06: 로컬 브라우저 E2E와 독립 DB 검증을 추가했다. GitHub Actions 실제 실행은 PR 생성 후 확인한다.
+- SR-13: 없는 `seed.sql` 참조를 제거하고 Seed를 비활성화했다. 저장소에는 필수 시드 데이터가 없다.
+- SR-14: `analytics.enabled: false`로 신규 로컬 환경에서 로그 수집을 끈다. 고유 프로젝트 `sr14-cb1968b5`, 544xx 포트의 새 스택은 기동했고 Vector 컨테이너 없이 핵심 서비스가 건강 상태를 유지했다. pgTAP 177개와 E2E 16개가 이 스택에서 통과했다. 해당 테스트 스택과 전용 볼륨만 정리했다. 기존 `supabase_vector_study-room` 컨테이너는 이전 설정으로 생성되어 여전히 재시작 중이다. Docker TCP 2375를 열지 않았다. 이는 Vector 기능 복구가 아닌 신규 환경의 로그 수집 비활성화다.
+
+## 남은 확인과 배포 순서
+
+PR #67의 Actions·Cloudflare Preview 결과와 신규 격리 Supabase 전체 스택을 확인한다. AI 통합 테스트 19개 스크립트의 위치와 비밀값 제거는 후속 의존 PR에서 확인한다. 실제 Gemini 호출은 하지 않는다.
+
+병합 및 운영 배포 순서는 #67 CI 통과와 리뷰 → #66의 main 재기반·AI 의존 테스트 및 리뷰 → 각 PR 별도 병합 → 운영 Supabase 상태·백업·마이그레이션 확인 → 운영 DB 마이그레이션 → Edge Function → 프런트엔드 순이다. 이 문서는 운영 작업 승인 또는 완료를 뜻하지 않는다.
+
+미검증 항목: 브라우저 세션 자동 갱신, Refresh Token 실패 UI, Realtime 복구 후 시각 오차 및 내부 이벤트 계측, 원인 미확인 콘솔 오류, 탭 가시성 재조회, 실제 자정 장기 실행, 깊은 커서 성능, 운영 인덱스 잠금 영향, 실제 Gemini 품질·응답 시간, Supabase 클라우드 상태, PR #64 운영 마이그레이션, PR #66 운영 DB·함수 의존성, SR-18 고아 예약, AI 원장 보존 정책.

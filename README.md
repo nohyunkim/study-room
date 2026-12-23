@@ -15,7 +15,7 @@
 | UI | Tailwind CSS, shadcn/ui, Lucide Icons |
 | Backend | Supabase (Auth, PostgreSQL, Realtime, Edge Functions) |
 | AI | Gemini API |
-| Testing | Vitest, pgTAP |
+| Testing | Vitest, pgTAP, Playwright E2E |
 | Deployment | Cloudflare Workers |
 | Version Control | Git, GitHub |
 
@@ -31,7 +31,9 @@
 
 ### 3. RLS 기반 권한 관리
 
-모든 테이블에 RLS를 적용하고, 여러 행을 함께 바꾸는 작업은 RPC로만 처리했습니다. 권한·한도 규칙은 pgTAP 테스트 162개로 검증했습니다.
+모든 테이블에 RLS를 적용하고, 여러 행을 함께 바꾸는 작업은 RPC로만 처리했습니다. 권한·한도 규칙은 pgTAP으로 검증합니다.
+
+로컬 개발 환경, E2E 및 신규 DB 검증 절차는 [STEP 5 인수인계](docs/step5-handoff.md)를 참고하세요.
 
 ### 4. AI 호출 한도와 안정성
 
