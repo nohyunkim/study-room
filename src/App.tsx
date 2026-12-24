@@ -1,6 +1,7 @@
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useNavigation } from 'react-router'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { RouteError } from '@/components/RouteError'
+import { BrandMark } from '@/components/layout/AppHeader'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/features/auth/AuthProvider'
@@ -8,11 +9,11 @@ import { GuestOnly, RequireAuth } from '@/features/auth/guards'
 import { AuthPage } from '@/pages/AuthPage'
 import { LobbyPage } from '@/pages/LobbyPage'
 import { LogsPage } from '@/pages/LogsPage'
-import { QuizPage } from '@/pages/QuizPage'
-import { RoomPage } from '@/pages/RoomPage'
 
 const router = createBrowserRouter([
   {
+    element: <RouteFrame />,
+    HydrateFallback: RouteLoading,
     errorElement: <RouteError />,
     children: [
       {
@@ -26,15 +27,55 @@ const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: '/', element: <LobbyPage /> },
-          { path: '/rooms/:roomId', element: <RoomPage /> },
+          {
+            path: '/rooms/:roomId',
+            lazy: async () => {
+              const { RoomPage } = await import('@/pages/RoomPage')
+              return { Component: RoomPage }
+            },
+          },
           { path: '/logs', element: <LogsPage /> },
-          { path: '/quiz/:quizId', element: <QuizPage /> },
+          {
+            path: '/quiz/:quizId',
+            lazy: async () => {
+              const { QuizPage } = await import('@/pages/QuizPage')
+              return { Component: QuizPage }
+            },
+          },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
 ])
+
+function RouteLoading() {
+  return (
+    <main className="grid min-h-dvh place-items-center" role="status">
+      <div className="flex flex-col items-center gap-3 text-ink-muted">
+        <BrandMark className="size-10 animate-pulse" />
+        <span className="text-sm">화면을 불러오는 중...</span>
+      </div>
+    </main>
+  )
+}
+
+function RouteFrame() {
+  const navigation = useNavigation()
+  return (
+    <>
+      <Outlet />
+      {navigation.state !== 'idle' && (
+        <div
+          className="fixed right-4 bottom-4 rounded-lg bg-surface px-4 py-2 text-sm text-ink-muted shadow-sm"
+          role="status"
+        >
+          화면을 불러오는 중...
+        </div>
+      )}
+    </>
+  )
+}
 
 function App() {
   return (
