@@ -2,6 +2,8 @@
 
 > STEP 5.5의 최신 격리 검증, 4건의 정확한 실패값, 마이그레이션 양방향 적용, PR #69 CI 및 운영 적용 계획은 [step55-integration-report.md](step55-integration-report.md)를 참조한다. 아래 STEP 5 기록 중 #69 Actions·Edge Runtime 미검증 표기는 해당 시점의 이력이다.
 
+> STEP 5.5 후속 승인에 따라 작업 브랜치의 최종 의존 관계는 **#68 (main 기반) → #66 (#68 기반) → #69 (#66 기반)**이다. 기존 커밋은 재작성하지 않고 브랜치 간 git merge만 사용한다. 세 PR은 Draft를 유지하며 실제 PR Merge·main 병합·운영 배포는 하지 않는다. 아래의 main 기반 #66 표기는 이전 시점의 기록이다.
+
 ## 브랜치와 의존 관계
 
 - Issue #67 / `issue/67-test-automation`: main 기반 테스트, CI, 개발 환경 개선. PR #66의 AI 스키마를 포함하지 않는다.
