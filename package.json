@@ -19,6 +19,8 @@
     "db:types": "supabase gen types typescript --local > src/types/database.ts && prettier --write src/types/database.ts",
     "test": "vitest run",
     "test:ai:integration": "node --experimental-strip-types tests/integration/ai-quiz.mjs",
+    "test:e2e": "node tests/e2e/core.mjs",
+    "test:db:fresh": "node scripts/verify-fresh-db.mjs",
     "test:watch": "vitest",
     "functions:serve": "supabase functions serve --env-file supabase/functions/.env"
   },
@@ -44,6 +46,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.97.0",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "supabase": "^3.6.0",
     "typescript": "~7.0.2",

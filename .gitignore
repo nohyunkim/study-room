@@ -7,6 +7,7 @@ dist-ssr/
 build/
 .vite/
 coverage/
+test-results/
 *.local
 
 # env files (keep .env.example)
