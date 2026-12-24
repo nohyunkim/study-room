@@ -308,8 +308,9 @@ try {
     Array.from({ length: 10 }, () => call(b, 'POST', { study_log_id: logB, request_id: reqId() })),
   )
   await check('parallel requests honor five-per-day limit', async () => {
-    assert.equal(parallel.filter((x) => x.status === 201).length, 5)
-    assert.equal(parallel.filter((x) => x.status === 429).length, 5)
+    const statuses = parallel.map((x) => x.status)
+    assert.equal(statuses.filter((status) => status === 201).length, 5, statuses.join(','))
+    assert.equal(statuses.filter((status) => status === 429).length, 5, statuses.join(','))
   })
   await check('daily limit persisted', async () =>
     assert.equal((await call(b, 'GET')).body.usage.used, 5),
