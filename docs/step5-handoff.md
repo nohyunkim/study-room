@@ -1,5 +1,7 @@
 # STEP 5 상태와 재현 안내
 
+> STEP 5.5의 최신 격리 검증, 4건의 정확한 실패값, 마이그레이션 양방향 적용, PR #69 CI 및 운영 적용 계획은 [step55-integration-report.md](step55-integration-report.md)를 참조한다. 아래 STEP 5 기록 중 #69 Actions·Edge Runtime 미검증 표기는 해당 시점의 이력이다.
+
 ## 브랜치와 의존 관계
 
 - Issue #67 / `issue/67-test-automation`: main 기반 테스트, CI, 개발 환경 개선. PR #66의 AI 스키마를 포함하지 않는다.
