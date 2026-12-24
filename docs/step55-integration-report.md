@@ -1,5 +1,7 @@
 # STEP 5.5 PR 통합 및 테스트 정합성 검증 (2026-12-24)
 
+> 후속 브랜치 정리 완료: 사용자의 명시적 승인에 따라 #68 → #66 → #69 순서로 기존 이력을 유지하는 git merge를 수행했다. #66의 Base는 #68, #69의 Base는 #66이다. #66·#69의 최종 기능 상태에서 신규 DB 13개 마이그레이션·pgTAP 211개·Vitest 122개가 통과했다. #69는 E2E 16개, AI HTTP 25개, Typecheck·Lint·Format·Build가 통과했고 세 PR의 Actions 및 Preview가 성공했다. 아래의 #66 단독 8건 실패와 혼합 fixture 4건은 **브랜치 의존성 정리 전의 재현 이력**이다.
+
 ## 상태와 독립 검증
 
 main과 origin/main은 `51c859b`였다. 시작 시 #68 작업트리는 깨끗했고 기존 stash `stash@{0}`은 보존했다. 기존 로컬 DB의 이력은 main 11개와 #66의 `20261223210000`까지 12개였다. 이 DB에 reset을 실행하지 않았다. #66·#68·#69는 모두 Draft이며 Base는 각각 main, main, #66 브랜치다. #66은 Cloudflare Preview만, #68은 Actions CI와 Preview가 성공한 상태였다.
