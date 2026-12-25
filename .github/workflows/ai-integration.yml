@@ -1,0 +1,32 @@
+name: AI integration
+
+on:
+  pull_request:
+  push:
+    branches: [issue/67-ai-integration]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+      SUPABASE_NO_UPDATE_NOTIFIER: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+          cache: npm
+      - run: npm ci
+      - name: Start isolated local Supabase
+        run: npx supabase start --exclude vector,logflare
+      - name: Verify AI HTTP flow with a loopback Gemini stand-in
+        run: npm run test:ai:integration

@@ -175,3 +175,8 @@
 - 무엇을: created_at과 UUID id 커서로 30개씩 조회하고, 오늘 합계를 SECURITY INVOKER RPC에서 계산한다. 신규 마이그레이션·Vitest·pgTAP을 추가했다.
 - 왜: offset은 동시 삽입 후 중복됐고 REST 1,000행 상한으로 오늘 합계가 누락됐다.
 - 겪은 문제: 로컬에서 offset 중복 17개와 1,002분 중 1,000분 반환을 재현했다. 수정 뒤 커서 중복 0개, 집계 1,002분 및 Vitest 73개·pgTAP 175개를 확인했다.
+
+## [#65] AI 퀴즈 사용량 조회 및 차감·환불 안정성 개선 (2026-12-23)
+- 무엇을: `get_my_ai_usage`로 DB 오류와 0회 사용을 구분하고, `ai_quota_requests` 원장과 `reserve_ai_quota`·`complete_ai_quiz_request`·`refund_ai_quota_request`로 DB 한국 날짜 기준 요청 단위 차감·완료·멱등 환불을 구현했다. 프런트엔드 오류/오래된 값/재시도 UI와 중복 클릭 방지, 로컬 Gemini HTTP 테스트 대역 검증을 추가했다.
+- 왜: 기존 GET 조회는 DB 오류를 `used: 0`으로 숨겼고, Edge Function이 JS 날짜로 환불해 자정 경계 불일치·중복 환불·환불 실패 은폐 위험이 있었다.
+- 겪은 문제: PL/pgSQL 반환 컬럼 `usage_date`와 `on conflict (user_id, usage_date)` 충돌을 `#variable_conflict use_column` 및 제약조건 이름으로 해결했다. 실제 Gemini 호출 없이 로컬 Edge Function·병렬 8요청·브라우저 5개 해상도 검증과 Vitest 122개·pgTAP 209개를 통과했다.

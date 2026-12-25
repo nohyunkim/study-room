@@ -19,11 +19,11 @@ export function QuizPage() {
   const userId = session?.user.id
   const myRooms = useMyRooms(userId)
   const state = useQuiz(quizId)
-  const { usage, setUsage } = useQuizUsage(userId)
-  const generator = useGenerateQuiz(setUsage)
+  const quizUsage = useQuizUsage(userId)
+  const generator = useGenerateQuiz(quizUsage.setUsage, quizUsage.reload)
   const now = useNow(60_000)
 
-  const left = usage ? Math.max(usage.limit - usage.used, 0) : null
+  const left = quizUsage.usage ? Math.max(quizUsage.usage.limit - quizUsage.usage.used, 0) : null
 
   return (
     <div className="min-h-dvh">
@@ -85,6 +85,26 @@ export function QuizPage() {
                 {madeOn(formatDay(Date.parse(state.quiz.createdAt), now))} 만든 문제 ·{' '}
                 {state.quiz.questions.length}문제
               </p>
+              {quizUsage.status === 'error' && (
+                <div
+                  role="alert"
+                  className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-destructive"
+                >
+                  <span className="tabular">
+                    {quizUsage.stale && left !== null
+                      ? `이전 기준 오늘 ${left}회 남음 · 최신 사용량을 확인하지 못했어요.`
+                      : (quizUsage.errorMessage ?? '오늘 AI 퀴즈 남은 횟수를 확인하지 못했어요.')}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2.5 text-[12px]"
+                    onClick={quizUsage.reload}
+                  >
+                    다시 확인
+                  </Button>
+                </div>
+              )}
             </div>
             <QuizRunner
               key={state.quiz.id}
@@ -93,7 +113,7 @@ export function QuizPage() {
                 <Button
                   size="lg"
                   className="h-10 px-4"
-                  disabled={generator.pendingLogId !== null || left === 0}
+                  disabled={generator.pendingLogId !== null || (!quizUsage.stale && left === 0)}
                   onClick={() => generator.run(state.quiz.studyLogId)}
                 >
                   {generator.pendingLogId ? (
@@ -105,7 +125,9 @@ export function QuizPage() {
                     ? '새 문제를 만드는 중…'
                     : left === null
                       ? '새 문제 만들기'
-                      : `새 문제 만들기 (오늘 ${left}회 남음)`}
+                      : quizUsage.stale
+                        ? `새 문제 만들기 (이전 기준 ${left}회)`
+                        : `새 문제 만들기 (오늘 ${left}회 남음)`}
                 </Button>
               }
             />

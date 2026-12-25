@@ -4,6 +4,7 @@
 
 export const QUIZ_QUESTION_COUNT = 5
 export const QUIZ_MAX_QUESTIONS = 10
+export const QUIZ_MAX_RAW_CHARS = 32_000
 const CHOICE_COUNT = 4
 const MAX = { question: 300, choice: 200, explanation: 500 } as const
 
@@ -46,6 +47,12 @@ export const QUIZ_JSON_SCHEMA = {
 
 /** 응답 문자열 → 검사를 통과한 문제 목록. 실패하면 이유를 돌려준다 (재시도·로그용). */
 export function parseQuizResponse(raw: string): ParseResult {
+  if (raw.length > QUIZ_MAX_RAW_CHARS) {
+    return { ok: false, error: '응답이 너무 김' }
+  }
+  if (!raw.trim()) {
+    return { ok: false, error: '빈 응답' }
+  }
   let data: unknown
   try {
     data = JSON.parse(stripCodeFence(raw))
