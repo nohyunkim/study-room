@@ -61,6 +61,13 @@ const handleRequest = createGenerateQuizHandler({
       auth: { persistSession: false, autoRefreshToken: false },
     })
     return {
+      async renewLease({ userId, requestId }) {
+        const { data, error } = await admin.rpc('renew_ai_quota_lease', {
+          p_user_id: userId,
+          p_request_id: requestId,
+        })
+        return { data, error }
+      },
       async reserveQuota({ userId, studyLogId, requestId, limit }) {
         const { data, error } = await admin
           .rpc('reserve_ai_quota', {
