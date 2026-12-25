@@ -1,5 +1,7 @@
 # AI 퀴즈 로컬 통합 테스트
 
+STEP 7B의 `npm run test:ai:recovery`는 만료 전 예약 보호, 동일 예약의 5중 병렬 회수, 회수와 저장의 12회 병렬 경합을 실제 로컬 Auth·PostgREST·DB RPC로 검사한다. 실행별 가상 계정만 만들고 정리한다. 로컬에서 `SUPABASE_TEST_WORKDIR`을 별도 Supabase 프로젝트 디렉터리로 지정해야 하며, 기존 DB는 사용하지 않는다. CI의 새 러너에서는 기본 로컬 스택을 사용한다. 이 테스트는 실제 Gemini를 호출하지 않는다.
+
 이 작업은 Draft PR #66의 요청 원장 마이그레이션과 `generate-quiz` 핸들러에 의존한다. main 기반 STEP 5 PR #68에는 포함하지 않는다.
 
 로컬 Supabase에 PR #66의 마이그레이션이 적용된 상태에서 Node 22와 `npm ci`를 준비하고 `npm run test:ai:integration`을 실행한다. 기존 로컬 DB를 초기화하지 않는다. 스크립트는 `supabase status`의 로컬 URL과 키를 읽지만 출력·저장하지 않는다. 테스트마다 임의 계정을 만들고 종료 시 해당 계정만 삭제한다.

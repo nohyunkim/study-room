@@ -43,6 +43,7 @@ function makeFixture(
   }
 
   const adminClient: QuizAdminClient = {
+    renewLease: vi.fn(async () => ({ data: true, error: null })),
     reserveQuota: vi.fn(async () => ({
       data: { outcome: 'reserved', usage_date: '2026-12-23', used: 1, quiz_id: null },
       error: null,
@@ -200,7 +201,35 @@ describe('SR-05: POST 퀴즈 생성·쿼터 차감·멱등성·환불 복구', (
       limit: 5,
     })
     expect(adminClient.completeQuiz).toHaveBeenCalledOnce()
+    expect(adminClient.renewLease).toHaveBeenCalledTimes(2)
     expect(adminClient.refundQuota).not.toHaveBeenCalled()
+  })
+
+  it('회수된 예약은 AI 호출 전 차단하고 환불 상태를 확인한다', async () => {
+    const { handler, adminClient, generateQuiz } = makeFixture({
+      admin: { renewLease: async () => ({ data: false, error: null }) },
+    })
+    const res = await handler(postReq({ study_log_id: LOG_ID, request_id: REQ_ID }))
+    expect(res.status).toBe(503)
+    expect((await res.json()).error).toBe('RESERVATION_LOST')
+    expect(generateQuiz).not.toHaveBeenCalled()
+    expect(adminClient.completeQuiz).not.toHaveBeenCalled()
+    expect(adminClient.refundQuota).toHaveBeenCalledOnce()
+  })
+
+  it('AI 응답 뒤 회수된 예약은 늦은 퀴즈 저장을 막는다', async () => {
+    let renewCount = 0
+    const { handler, adminClient, generateQuiz } = makeFixture({
+      admin: {
+        renewLease: async () => ({ data: ++renewCount === 1, error: null }),
+      },
+    })
+    const res = await handler(postReq({ study_log_id: LOG_ID, request_id: REQ_ID }))
+    expect(res.status).toBe(503)
+    expect((await res.json()).error).toBe('RESERVATION_LOST')
+    expect(generateQuiz).toHaveBeenCalledOnce()
+    expect(adminClient.completeQuiz).not.toHaveBeenCalled()
+    expect(adminClient.refundQuota).toHaveBeenCalledOnce()
   })
 
   it('잘못된 study_log_id나 request_id는 쿼터 차감 전에 400으로 거부한다', async () => {

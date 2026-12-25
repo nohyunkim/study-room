@@ -67,6 +67,7 @@ export type QuizUserClient = {
 }
 
 export type QuizAdminClient = {
+  renewLease: (args: { userId: string; requestId: string }) => Promise<DbResult<boolean>>
   reserveQuota: (args: {
     userId: string
     studyLogId: string
@@ -264,12 +265,30 @@ export function createGenerateQuizHandler(deps: GenerateQuizDeps) {
       }
     }
 
+    const ensureLease = async () => {
+      const { data: renewed, error } = await admin.renewLease({
+        userId: user.id,
+        requestId,
+      })
+      if (error || renewed !== true) {
+        log.error('AI 예약 연장 실패', error?.message ?? 'reservation no longer active')
+        const r = await refund('LEASE_LOST')
+        return fail(503, 'RESERVATION_LOST', '퀴즈 요청 예약이 만료됐어요. 다시 시도해 주세요', {
+          refunded: r.refunded,
+          ...(r.usage ? { usage: r.usage } : {}),
+        })
+      }
+      return null
+    }
+
     // 8. AI 퀴즈 생성 및 스키마 검증 ------------------------------------------------
     try {
       const prompt = buildQuizPrompt({ subject, content })
       let questions: QuizQuestion[] | null = null
       let model = ''
       for (let attempt = 1; attempt <= MAX_ATTEMPTS && !questions; attempt++) {
+        const leaseFailure = await ensureLease()
+        if (leaseFailure) return leaseFailure
         const result = await deps.generateQuiz(prompt)
         model = result.model
         const parsed = parseQuizResponse(result.text)
@@ -285,6 +304,8 @@ export function createGenerateQuizHandler(deps: GenerateQuizDeps) {
       }
 
       // 9. 퀴즈 저장 및 요청 완료 원자 처리 ----------------------------------------
+      const leaseFailure = await ensureLease()
+      if (leaseFailure) return leaseFailure
       const { data: saved, error: saveError } = await admin.completeQuiz({
         userId: user.id,
         requestId,

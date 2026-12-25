@@ -19,6 +19,7 @@
     "db:types": "supabase gen types typescript --local > src/types/database.ts && prettier --write src/types/database.ts",
     "test": "vitest run",
     "test:ai:integration": "node --experimental-strip-types tests/integration/ai-quiz.mjs",
+    "test:ai:recovery": "node tests/integration/ai-recovery.mjs",
     "test:e2e": "node tests/e2e/core.mjs",
     "test:db:fresh": "node scripts/verify-fresh-db.mjs",
     "test:watch": "vitest",
