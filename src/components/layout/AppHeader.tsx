@@ -64,6 +64,7 @@ export function AppHeader({
                 key={r.id}
                 to={`/rooms/${r.id}`}
                 aria-current={r.active ? 'page' : undefined}
+                title={r.name}
                 className={cn(
                   'flex shrink-0 items-center gap-2 rounded-t-lg px-4 py-3 text-[14px] font-medium transition-colors',
                   r.active ? 'bg-background text-ink' : 'text-wine-100 hover:bg-wine-800',
