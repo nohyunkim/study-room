@@ -49,5 +49,5 @@
 - #74 개인정보 처리 안내와 회원 탈퇴 UI는 통합 화면에서 확인했다. 운영자 연락처·보존 기간·처리 위치를 임의로 추가하지 않았다.
 - AI 고아 예약 병렬 테스트를 위한 추가 전용 로컬 스택 기동 중 Docker API가 HTTP 500을 반환해 그 테스트는 이번 실행에서 재검증하지 못했다. 기존 사용자 DB를 reset하지 않았다.
 - #71과 #74의 `src/App.tsx` 라우팅 충돌은 기존 임시 통합 커밋에서 해결되어 타입/빌드/브라우저 E2E에 통과했다. 실제 PR 병합 시 같은 충돌 해결을 다시 적용해야 한다.
-- PR/CI/Preview 결과는 GitHub 반영 뒤 갱신한다. STEP 9는 시작하지 않는다.
+- Draft PR #77은 #75 기반으로 열었다. GitHub Actions `CI`와 `AI integration`, Cloudflare Workers Preview 빌드가 모두 통과했다. Preview URL: https://389fab7e-study-room.studymate-web-7c0b15.workers.dev . STEP 9는 시작하지 않는다.
 
