@@ -57,3 +57,7 @@ PR #68의 Actions는 73개 Vitest, 신규 DB 마이그레이션 12개·pgTAP 177
 병합 및 운영 배포 순서는 #67 CI 통과와 리뷰 → #66의 main 재기반·AI 의존 테스트 및 리뷰 → 각 PR 별도 병합 → 운영 Supabase 상태·백업·마이그레이션 확인 → 운영 DB 마이그레이션 → Edge Function → 프런트엔드 순이다. 이 문서는 운영 작업 승인 또는 완료를 뜻하지 않는다.
 
 미검증 항목: 브라우저 세션 자동 갱신, Refresh Token 실패 UI, Realtime 복구 후 시각 오차 및 내부 이벤트 계측, 원인 미확인 콘솔 오류, 탭 가시성 재조회, 실제 자정 장기 실행, 깊은 커서 성능, 운영 인덱스 잠금 영향, 실제 Gemini 품질·응답 시간, Supabase 클라우드 상태, PR #64 운영 마이그레이션, PR #66 운영 DB·함수 의존성, SR-18 고아 예약, AI 원장 보존 정책.
+
+## STEP 8 UI/UX 진행 (2026-12-25)
+
+Issue #76 / `issue/76-ui-ux-refinement`는 Draft PR #75를 기반으로 분리했다. #71·#74·#75 임시 통합 커밋 `9f47aea` 위에 UI 커밋 `c921917`을 체리픽한 `validation/step8`에서 Typecheck·Lint·Format·Build, Vitest 124/124, 핵심 E2E 16/16, AI HTTP 25/25, 회원 탈퇴 브라우저 E2E, 새 DB pgTAP 257/257(마이그레이션 15개)을 확인했다. 7개 해상도 Chromium 감사에서 핵심 화면 86건, 통합 화면 113건이 통과했고 가로 넘침 0건이다. 자세한 감사·스크린샷·남은 검증은 [step8-report.md](step8-report.md)를 본다. AI 회수 병렬 테스트의 추가 로컬 스택 기동 중 Docker API HTTP 500으로 이번 실행에서는 해당 테스트를 재검증하지 못했다. 기존 DB reset, 실제 Gemini 호출, 운영 접근, PR Merge는 하지 않았다. STEP 9 미착수.
