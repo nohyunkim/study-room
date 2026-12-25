@@ -45,6 +45,9 @@ jobs:
       - name: Browser E2E
         timeout-minutes: 8
         run: npm run test:e2e
+      - name: Account deletion browser E2E
+        timeout-minutes: 5
+        run: npm run test:account:e2e
       - name: Save E2E failure evidence
         if: failure()
         uses: actions/upload-artifact@v4

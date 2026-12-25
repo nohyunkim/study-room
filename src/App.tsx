@@ -6,10 +6,12 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { GuestOnly, RequireAuth } from '@/features/auth/guards'
 import { AuthPage } from '@/pages/AuthPage'
+import { AccountPage } from '@/pages/AccountPage'
 import { LobbyPage } from '@/pages/LobbyPage'
 import { LogsPage } from '@/pages/LogsPage'
 import { QuizPage } from '@/pages/QuizPage'
 import { RoomPage } from '@/pages/RoomPage'
+import { PrivacyPage } from '@/pages/PrivacyPage'
 
 const router = createBrowserRouter([
   {
@@ -29,8 +31,10 @@ const router = createBrowserRouter([
           { path: '/rooms/:roomId', element: <RoomPage /> },
           { path: '/logs', element: <LogsPage /> },
           { path: '/quiz/:quizId', element: <QuizPage /> },
+          { path: '/account', element: <AccountPage /> },
         ],
       },
+      { path: '/privacy', element: <PrivacyPage /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

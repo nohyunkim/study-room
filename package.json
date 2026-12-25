@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:ai:integration": "node --experimental-strip-types tests/integration/ai-quiz.mjs",
     "test:e2e": "node tests/e2e/core.mjs",
+    "test:account:e2e": "node tests/e2e/account-deletion.mjs",
     "test:db:fresh": "node scripts/verify-fresh-db.mjs",
     "test:watch": "vitest",
     "functions:serve": "supabase functions serve --env-file supabase/functions/.env"
