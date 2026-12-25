@@ -1,7 +1,7 @@
 -- #72: Auth 삭제의 기존 FK와 채팅 정리 트리거를 함께 검증한다.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(28);
 
 insert into auth.users (id, email, raw_user_meta_data, aud, role) values
   ('ffffffff-0000-0000-0000-000000000001', 'owner@delete.dev', '{"nickname":"방장"}', 'authenticated', 'authenticated'),
@@ -37,6 +37,15 @@ select is((select count(*)::int from public.room_messages where room_id = curren
 select is((select room_id from public.study_logs where user_id = 'ffffffff-0000-0000-0000-000000000002'), current_setting('test.room_id')::uuid, '다른 멤버 학습 기록과 방 연결 유지');
 select is((select count(*)::int from public.profiles where id = 'ffffffff-0000-0000-0000-000000000002'), 1, '다른 멤버 프로필 유지');
 select is((select count(*)::int from public.room_timers where room_id = current_setting('test.room_id')::uuid), 1, '공유 타이머 유지');
+
+-- 만료 전 JWT의 auth.uid()가 남아 있어도 보호 RPC는 삭제된 계정을 거부한다.
+select set_config('request.jwt.claims', '{"sub":"ffffffff-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select set_config('role', 'authenticated', true);
+select throws_ok($$ select public.server_now() $$, 'P0001', 'NOT_AUTHENTICATED', '이전 토큰의 서버 시각 RPC 거부');
+select throws_ok($$ select * from public.today_study_summary() $$, 'P0001', 'NOT_AUTHENTICATED', '이전 토큰의 학습 요약 RPC 거부');
+select throws_ok($$ select * from public.get_my_ai_usage() $$, 'P0001', 'NOT_AUTHENTICATED', '이전 토큰의 AI 사용량 RPC 거부');
+select throws_ok($$ select public.create_room('재가입 없는 방') $$, 'P0001', 'NOT_AUTHENTICATED', '이전 토큰의 방 생성 RPC 거부');
+reset role;
 
 -- 다른 사람이 소유한 방에서 탈퇴 멤버의 메시지는 익명으로 남기지 않고 삭제한다.
 select set_config('request.jwt.claims', '{"sub":"ffffffff-0000-0000-0000-000000000002","role":"authenticated"}', true);

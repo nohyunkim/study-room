@@ -150,6 +150,12 @@ try {
   assert.equal(oldUser.user, null, 'old access token fails Auth lookup')
   const { data: oldRooms } = await ownerClient.from('rooms').select('id').eq('id', room.id)
   assert.equal(oldRooms?.length ?? 0, 0, 'old access token cannot read protected room')
+  for (const fn of ['get_my_ai_usage', 'today_study_summary', 'server_now']) {
+    const { error } = await ownerClient.rpc(fn)
+    assert.equal(error?.message, 'NOT_AUTHENTICATED', `old token cannot invoke ${fn}`)
+  }
+  const { error: oldCreateError } = await ownerClient.rpc('create_room', { p_name: 'blocked' })
+  assert.equal(oldCreateError?.message, 'NOT_AUTHENTICATED', 'old token cannot create room')
   const repeated = await fetch(`${apiUrl}/functions/v1/delete-account`, {
     method: 'POST',
     headers: {
