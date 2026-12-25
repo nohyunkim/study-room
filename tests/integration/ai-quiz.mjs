@@ -8,7 +8,10 @@ import { generateQuiz } from '../../supabase/functions/_shared/ai.ts'
 import { createGenerateQuizHandler } from '../../supabase/functions/generate-quiz/handler.ts'
 
 process.env.SUPABASE_TELEMETRY_DISABLED = '1'
-const status = JSON.parse(execSync('npx supabase status --output json', { encoding: 'utf8' }))
+const statusCommand = process.env.SUPABASE_TEST_WORKDIR
+  ? `npx supabase status --workdir "${process.env.SUPABASE_TEST_WORKDIR}" --output json`
+  : 'npx supabase status --output json'
+const status = JSON.parse(execSync(statusCommand, { encoding: 'utf8' }))
 const apiUrl = status.API_URL?.replace(/\/+$/, '')
 assert.ok(
   apiUrl && ['127.0.0.1', 'localhost'].includes(new URL(apiUrl).hostname),

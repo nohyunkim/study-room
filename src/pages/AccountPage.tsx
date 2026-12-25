@@ -34,9 +34,13 @@ export function AccountPage() {
       body: { email: typedEmail },
     })
     if (functionError) {
-      setError('계정을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.')
-      setPending(false)
-      return
+      // 삭제는 성공했지만 응답을 받지 못한 경우, Auth 서버에서 본인 존재 여부를 재확인한다.
+      const { data, error: verifyError } = await supabase.auth.getUser()
+      if (data.user || (verifyError && verifyError.status !== 401 && verifyError.status !== 403)) {
+        setError('계정을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.')
+        setPending(false)
+        return
+      }
     }
     await supabase.auth.signOut({ scope: 'local' })
     setPending(false)
@@ -55,8 +59,8 @@ export function AccountPage() {
           <h2 className="text-[18px] font-semibold text-ink">회원 탈퇴</h2>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-muted">
             탈퇴하면 계정, 프로필, 학습 기록, 퀴즈, AI 사용량과 내가 보낸 채팅 메시지가 삭제돼요.
-            내가 방장인 방도 삭제되며, 그 방의 타이머와 모든 채팅 메시지가 함께 삭제돼요. 다른
-            멤버의 학습 기록은 유지되지만 삭제된 방과의 연결은 사라져요.
+            내가 방장인 방은 남은 참여자에게 방장 권한이 이전돼요. 남은 참여자가 없으면 방과 공유
+            데이터는 비활성 상태로 보존돼요. 다른 사용자의 채팅과 학습 기록은 유지돼요.
           </p>
           <p className="mt-3 text-[14px] font-medium text-destructive">
             삭제한 데이터는 되돌릴 수 없어요.

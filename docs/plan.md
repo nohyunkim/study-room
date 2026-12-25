@@ -102,7 +102,8 @@ study-room/
 |------|------|------|
 | id | uuid PK | gen_random_uuid() |
 | name | text not null | 1~40자 |
-| owner_id | uuid not null | profiles.id |
+| owner_id | uuid null | profiles.id. 마지막 참여자인 방장이 탈퇴해 비활성화된 방은 null (#72) |
+| is_active | boolean | 기본 true. 남은 참여자가 없는 방장은 탈퇴 시 false가 되고 초대 입장을 막음 (#72) |
 | invite_code | text unique not null | 영문·숫자 8자리, 헷갈리는 문자(0/O, 1/I) 제외 |
 | max_members | int | default 8 |
 | created_at | timestamptz | |
@@ -172,7 +173,7 @@ study-room/
 |------|------|------|
 | id | bigint | identity, 정렬 기준 |
 | room_id | uuid | FK → rooms, on delete cascade |
-| user_id | uuid | FK → profiles, on delete set null |
+| user_id | uuid | FK → profiles, on delete set null. 회원 탈퇴 시 작성 메시지는 프로필 삭제 트리거로 먼저 삭제 (#72) |
 | nickname | text | 보낼 때의 닉네임 (나간 사람 표시용) |
 | body | text | 앞뒤 공백 제거 후 1~300자 |
 | created_at | timestamptz | |

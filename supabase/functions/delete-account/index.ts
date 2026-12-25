@@ -33,6 +33,11 @@ Deno.serve(async (req) => {
   })
   const { error } = await admin.auth.admin.deleteUser(data.user.id)
   if (error) {
+    // 동시에 들어온 동일 사용자 삭제 요청에서 첫 요청이 먼저 성공한 경우다.
+    const { data: remaining, error: lookupError } = await admin.auth.admin.getUserById(data.user.id)
+    if (!remaining?.user && (!lookupError || lookupError.status === 404)) {
+      return json({ deleted: true, alreadyDeleted: true })
+    }
     console.error('계정 삭제 실패', error.message)
     return json({ error: 'DELETE_FAILED' }, 500)
   }

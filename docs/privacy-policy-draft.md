@@ -8,9 +8,9 @@
 | --- | --- | --- | --- |
 | 이메일, 비밀번호, Auth 계정 식별자 | 회원가입·로그인, 세션 인증 | Supabase Auth. 비밀번호는 앱의 public 테이블에 저장하지 않음 | Auth Admin API의 영구 삭제 요청 |
 | 닉네임 | 가입 시 프로필 생성, 방 참여자 표시 | `profiles`; 본인과 같은 방 멤버에게 조회 허용. Presence에도 전송 | 프로필 삭제 |
-| 방, 멤버십, 초대 코드, 타이머 | 방 운영과 공유 타이머 | `rooms`, `room_members`, `room_timers`; 방 멤버에게 조회 허용 | 소유 방은 삭제. 다른 방의 멤버십은 삭제. 타이머 `updated_by` 참조는 비움 |
-| 채팅 본문과 전송 당시 닉네임 | 방 대화 | `room_messages`; 현재 방 멤버에게 조회 허용. 새 메시지를 보낼 때 방별 최근 200개만 유지 | 작성한 메시지는 프로필 삭제 트리거로 삭제. 소유 방이 삭제되면 그 방의 모든 메시지도 삭제 |
-| 학습 기록, 하루 목표 | 학습 기록·요약 | `study_logs`, `profiles`; 본인 기록만 조회 허용 | 삭제. 다른 멤버의 기록은 유지되고 삭제된 방 연결만 비움 |
+| 방, 멤버십, 초대 코드, 타이머 | 방 운영과 공유 타이머 | `rooms`, `room_members`, `room_timers`; 방 멤버에게 조회 허용 | 소유 방은 남은 참여자에게 이전. 참여자가 없으면 방을 비활성화하고 공유 데이터는 보존. 본인의 멤버십 삭제. 타이머 `updated_by` 참조는 비움 |
+| 채팅 본문과 전송 당시 닉네임 | 방 대화 | `room_messages`; 현재 방 멤버에게 조회 허용. 새 메시지를 보낼 때 방별 최근 200개만 유지 | 작성한 메시지는 프로필 삭제 트리거로 삭제. 다른 사용자의 메시지는 보존 |
+| 학습 기록, 하루 목표 | 학습 기록·요약 | `study_logs`, `profiles`; 본인 기록만 조회 허용 | 삭제. 다른 멤버의 기록과 방 연결 유지 |
 | 퀴즈와 AI 호출 횟수 | 학습 기록 기반 퀴즈, 하루 호출 제한 | `quizzes`, `ai_usage`; 본인만 조회 허용 | 삭제 |
 | 퀴즈 입력 | 선택한 학습 기록의 과목·내용 | `generate-quiz` Edge Function에서 설정된 AI 제공사로 전송 | 제공사의 저장·삭제 조건은 확인 필요 |
 | 인증 세션 | 로그인 유지 | Supabase 클라이언트의 브라우저 localStorage, Supabase Auth 세션 | 계정 삭제 후 이 브라우저의 로컬 세션 정리. 이미 발급된 JWT는 만료 전까지 일부 요청에서 수락될 수 있음 |
@@ -19,7 +19,7 @@
 
 ## 탈퇴 구현과 경계
 
-`/account`에서 이메일 재입력 후 `delete-account` Edge Function을 호출한다. 함수는 전달된 JWT를 Auth 서버에서 확인하고 그 사용자 ID에 대해서만 서버 측 Auth Admin API를 실행한다. 서비스 역할 키는 함수 환경에만 있다. `profiles` 삭제 트리거가 작성자의 채팅을 삭제하고 나머지 데이터는 외래 키 cascade 또는 set null을 따른다. 사용자가 Storage 객체를 소유하면 Auth 삭제가 실패할 수 있으므로, 향후 업로드 기능을 추가할 때 삭제 흐름도 갱신해야 한다. [Supabase 사용자 데이터 관리 문서](https://supabase.com/docs/guides/auth/managing-user-data)
+`/account`에서 이메일 재입력 후 `delete-account` Edge Function을 호출한다. 함수는 전달된 JWT를 Auth 서버에서 확인하고 그 사용자 ID에 대해서만 서버 측 Auth Admin API를 실행한다. 서비스 역할 키는 함수 환경에만 있다. `profiles` 삭제 트리거가 방장을 이전하거나 빈 방을 비활성화하고, 작성자의 채팅을 삭제한다. 나머지 본인 데이터는 외래 키 cascade 또는 set null을 따른다. 사용자가 Storage 객체를 소유하면 Auth 삭제가 실패할 수 있으므로, 향후 업로드 기능을 추가할 때 삭제 흐름도 갱신해야 한다. [Supabase 사용자 데이터 관리 문서](https://supabase.com/docs/guides/auth/managing-user-data)
 
 ## 운영 전 확인하고 채워야 할 항목
 
