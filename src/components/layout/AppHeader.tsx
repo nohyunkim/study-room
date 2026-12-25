@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, NotebookPen, Plus } from 'lucide-react'
+import { ChevronDown, LogOut, NotebookPen, Plus, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
 import {
   DropdownMenu,
@@ -123,6 +123,11 @@ export function AppHeader({
               {email && <p className="truncate text-[13px] text-ink-muted">{email}</p>}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/account">
+                <UserRound />내 계정
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={onSignOut} disabled={!onSignOut}>
               <LogOut />
               로그아웃

@@ -80,6 +80,12 @@ export function AuthPage({ mode }: { mode: Mode }) {
 
           <AuthForm key={mode} mode={mode} />
 
+          <p className="mt-5 text-center text-[13px] text-ink-muted">
+            <Link to="/privacy" className="underline underline-offset-4">
+              개인정보 처리 안내
+            </Link>
+          </p>
+
           <p className="mt-6 text-center text-[14px] text-ink-muted">
             {copy.switchText}{' '}
             <Link
