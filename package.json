@@ -21,6 +21,7 @@
     "test:ai:integration": "node --experimental-strip-types tests/integration/ai-quiz.mjs",
     "test:ai:recovery": "node tests/integration/ai-recovery.mjs",
     "test:e2e": "node tests/e2e/core.mjs",
+    "test:e2e:metadata": "node tests/e2e/metadata.mjs",
     "test:db:fresh": "node scripts/verify-fresh-db.mjs",
     "test:watch": "vitest",
     "functions:serve": "supabase functions serve --env-file supabase/functions/.env"
