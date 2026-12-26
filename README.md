@@ -13,7 +13,7 @@ StudyRoom은 각자 공부하면서도 같은 방에 모여 집중할 수 있는
 | 경로별 코드 분할 | Draft PR #71 |
 | 회원 탈퇴·개인정보 안내와 탈퇴 토큰 보호 | Draft PR #74 |
 | 모바일·학습 기록·퀴즈 UI 보강 | Draft PR #77 |
-| README, 메타데이터, 색인 정책, 일반 URL 404 | Draft PR #78 |
+| README, 메타데이터, 색인 정책, 일반 URL 404 | STEP 9 브랜치 (Issue #78) |
 
 Draft PR의 기능은 `main`에 병합되지 않았습니다. Cloudflare Preview 빌드 성공은 운영 서비스나 전체 페이지의 동작 검증을 뜻하지 않습니다. 운영 Supabase 연결·배포 상태는 확인되지 않았습니다.
 
