@@ -76,3 +76,5 @@ E2E와 AI HTTP 통합 테스트에는 실행 중인 **로컬** Supabase가 필�
 현재는 운영 공개 주소가 확정되지 않아 모든 페이지에 `noindex`를 적용하고 `robots.txt`도 전체 크롤링을 막습니다. 개인 기록·방·퀴즈·계정 화면은 색인 대상이 아닙니다. 이 설정은 인증·RLS를 대신하지 않습니다. canonical URL이나 sitemap은 운영 주소와 공개 범위가 정해진 뒤 결정합니다.
 
 Cloudflare Workers의 SPA fallback은 직접 URL을 `index.html`로 제공하고 React Router가 화면을 선택합니다. 따라서 앱의 404 화면과 서버의 HTTP 404 상태는 다릅니다. 존재하지 않는 SPA 경로는 화면에 404를 표시해도 HTTP 200으로 응답할 수 있습니다.
+
+운영 적용 전 확인 항목은 [배포 전 확인 목록](docs/release-checklist.md)에 정리했습니다.
