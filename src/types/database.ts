@@ -27,6 +27,7 @@ export type Database = {
         Row: {
           created_at: string
           failure_reason: string | null
+          lease_expires_at: string | null
           quiz_id: string | null
           request_id: string
           status: string
@@ -39,6 +40,7 @@ export type Database = {
         Insert: {
           created_at?: string
           failure_reason?: string | null
+          lease_expires_at?: string | null
           quiz_id?: string | null
           request_id: string
           status: string
@@ -50,6 +52,7 @@ export type Database = {
         Update: {
           created_at?: string
           failure_reason?: string | null
+          lease_expires_at?: string | null
           quiz_id?: string | null
           request_id?: string
           status?: string
@@ -316,8 +319,8 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          is_active: boolean
           invite_code: string
+          is_active: boolean
           max_members: number
           name: string
           owner_id: string | null
@@ -326,8 +329,8 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
-          is_active?: boolean
           invite_code: string
+          is_active?: boolean
           max_members?: number
           name: string
           owner_id?: string | null
@@ -335,8 +338,8 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
-          is_active?: boolean
           invite_code?: string
+          is_active?: boolean
           max_members?: number
           name?: string
           owner_id?: string | null
@@ -420,9 +423,10 @@ export type Database = {
           created_at: string
           id: string
           invite_code: string
+          is_active: boolean
           max_members: number
           name: string
-          owner_id: string
+          owner_id: string | null
         }
         SetofOptions: {
           from: '*'
@@ -438,7 +442,17 @@ export type Database = {
           used: number
         }[]
       }
+      inspect_ai_quota_recovery: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_reservations: number
+          expired_reservations: number
+          oldest_expired_at: string
+          refunded_requests: number
+        }[]
+      }
       join_room_by_code: { Args: { p_code: string }; Returns: string }
+      reclaim_expired_ai_quota: { Args: { p_limit?: number }; Returns: number }
       refund_ai_quota: { Args: { p_usage_date?: string; p_user_id: string }; Returns: number }
       refund_ai_quota_request: {
         Args: { p_reason?: string; p_request_id: string; p_user_id: string }
@@ -451,6 +465,7 @@ export type Database = {
         }[]
       }
       regenerate_invite_code: { Args: { p_room_id: string }; Returns: string }
+      renew_ai_quota_lease: { Args: { p_request_id: string; p_user_id: string }; Returns: boolean }
       reserve_ai_quota: {
         Args: { p_limit: number; p_request_id: string; p_study_log_id: string; p_user_id: string }
         Returns: {
