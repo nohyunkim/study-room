@@ -29,7 +29,12 @@ async function login(page, baseUrl, email, password) {
 
 async function signOutViaHeader(page) {
   await page.getByRole('button', { name: /내 계정/ }).click()
-  await page.getByRole('menuitem', { name: '로그아웃' }).click()
+  try {
+    await page.getByRole('menuitem', { name: '로그아웃' }).click()
+  } catch (error) {
+    console.error('Sign-out menu interaction failed at', page.url())
+    throw error
+  }
   await page.waitForURL((u) => u.pathname === '/login', { timeout: 12000 })
 }
 

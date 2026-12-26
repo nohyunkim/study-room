@@ -316,27 +316,30 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_active: boolean
           invite_code: string
           max_members: number
           name: string
-          owner_id: string
+          owner_id: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
+          is_active?: boolean
           invite_code: string
           max_members?: number
           name: string
-          owner_id: string
+          owner_id?: string | null
         }
         Update: {
           created_at?: string
           id?: string
+          is_active?: boolean
           invite_code?: string
           max_members?: number
           name?: string
-          owner_id?: string
+          owner_id?: string | null
         }
         Relationships: [
           {
