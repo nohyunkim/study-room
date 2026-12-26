@@ -47,7 +47,7 @@ export function StudyLogList({
         return (
           <section key={day.key} aria-labelledby={titleId}>
             <header className="mb-2 flex items-baseline justify-between px-1">
-              <h2 id={titleId} className="text-[15px] font-semibold text-ink">
+              <h2 id={titleId} className="text-[16px] font-bold text-ink">
                 {formatDay(first, now)}
               </h2>
               <p className="tabular text-[13px] text-ink-muted">
@@ -89,14 +89,14 @@ function LogItem({
           <p className="tabular flex flex-wrap items-center gap-x-2 text-[13px] text-ink-muted">
             <span>{formatClock(Date.parse(log.createdAt))}</span>
             <span aria-hidden>·</span>
-            <span className="font-semibold text-ink">{formatMinutes(log.durationMin)}</span>
+            <span className="font-bold text-wine-900">{formatMinutes(log.durationMin)}</span>
             {log.roomName && (
               <>
                 <span aria-hidden>·</span>
                 <span className="inline-flex items-center gap-1">
                   <DoorOpen className="size-3.5" aria-hidden />
                   <span className="sr-only">방</span>
-                  {log.roomName}
+                  <span className="[overflow-wrap:anywhere]">{log.roomName}</span>
                 </span>
               </>
             )}
@@ -126,7 +126,7 @@ function LogItem({
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-lg"
             className="-mr-2 shrink-0 text-ink-muted"
             aria-label={`${log.subject} 기록 메뉴`}
           >

@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Loader2, MailCheck } from 'lucide-react'
+import { Eye, EyeOff, Loader2, MailCheck } from 'lucide-react'
 import { BrandMark } from '@/components/layout/AppHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -71,7 +71,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         </div>
       </aside>
 
-      <main className="flex items-start justify-center px-5 py-10 sm:items-center sm:px-10">
+      <main className="flex items-start justify-center px-5 py-8 sm:items-center sm:px-10">
         <div className="w-full max-w-[400px]">
           <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em] text-ink">
             {copy.title}
@@ -101,9 +101,11 @@ function AuthForm({ mode }: { mode: Mode }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (pending) return
     const form = new FormData(e.currentTarget)
     const email = String(form.get('email') ?? '').trim()
     const password = String(form.get('password') ?? '')
@@ -180,16 +182,31 @@ function AuthForm({ mode }: { mode: Mode }) {
         htmlFor={`${id}-password`}
         hint={mode === 'signup' ? '8자 이상' : undefined}
       >
-        <Input
-          id={`${id}-password`}
-          name="password"
-          type="password"
-          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-          required
-          minLength={8}
-          className="h-11 bg-surface text-[15px]"
-          aria-describedby={error ? errorId : undefined}
-        />
+        <div className="relative">
+          <Input
+            id={`${id}-password`}
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            required
+            minLength={8}
+            className="h-11 bg-surface pr-12 text-[15px]"
+            aria-describedby={error ? errorId : undefined}
+          />
+          <button
+            type="button"
+            className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-ink-muted hover:text-ink"
+            aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'}
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword((value) => !value)}
+          >
+            {showPassword ? (
+              <EyeOff className="size-5" aria-hidden />
+            ) : (
+              <Eye className="size-5" aria-hidden />
+            )}
+          </button>
+        </div>
       </Field>
 
       {error && (
@@ -204,7 +221,7 @@ function AuthForm({ mode }: { mode: Mode }) {
 
       <Button type="submit" size="lg" className="mt-1 h-11 text-[15px]" disabled={pending}>
         {pending && <Loader2 className="animate-spin" aria-hidden />}
-        {mode === 'login' ? COPY.login.submit : COPY.signup.submit}
+        {pending ? '처리하는 중…' : mode === 'login' ? COPY.login.submit : COPY.signup.submit}
       </Button>
     </form>
   )

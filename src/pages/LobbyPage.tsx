@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { DoorOpen, KeyRound, Plus, RotateCw } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router'
+import { ArrowRight, DoorOpen, KeyRound, Plus, RotateCw } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/features/auth/signOut'
@@ -10,6 +10,9 @@ import { JoinRoomDialog } from '@/features/rooms/components/JoinRoomDialog'
 import { RoomList } from '@/features/rooms/components/RoomList'
 import { MAX_ROOMS_PER_USER } from '@/features/rooms/inviteCode'
 import { useMyRooms } from '@/features/rooms/useMyRooms'
+import { useDailyGoal } from '@/features/study-logs/dailyGoal'
+import { useTodayStudy } from '@/features/study-logs/studyLogs'
+import { formatMinutes } from '@/lib/format'
 
 /** 로그인 후 첫 화면: 내 방 목록, 방 만들기, 초대 코드로 입장 */
 export function LobbyPage() {
@@ -17,6 +20,8 @@ export function LobbyPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const { status, rooms, reload } = useMyRooms(session?.user.id)
+  const today = useTodayStudy(session?.user.id)
+  const goal = useDailyGoal(session?.user.id)
   // 다른 화면의 헤더에서 "방 만들기"를 누르고 왔으면 바로 연다.
   const [createOpen, setCreateOpen] = useState(
     () => (location.state as { openCreate?: boolean } | null)?.openCreate === true,
@@ -63,7 +68,7 @@ export function LobbyPage() {
 
       <main className="mx-auto flex max-w-[960px] flex-col gap-5 px-4 py-6 sm:px-8 sm:py-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em] text-ink">
               {nickname ? `${nickname}님, 어서 오세요` : '어서 오세요'}
             </h1>
@@ -71,6 +76,74 @@ export function LobbyPage() {
           </div>
           {rooms.length > 0 && actions}
         </div>
+
+        <section
+          aria-labelledby="today-title"
+          className="rounded-xl border border-line bg-surface px-5 py-4 sm:px-6 sm:py-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="today-title" className="text-[15px] font-semibold text-ink">
+                오늘의 학습
+              </h2>
+              {today.status === 'ready' && today.today ? (
+                <p className="tabular mt-1 text-[23px] font-bold text-ink">
+                  {formatMinutes(today.today.minutes)}
+                  <span className="ml-2 text-[13px] font-normal text-ink-muted">
+                    기록 {today.today.count}개
+                  </span>
+                </p>
+              ) : today.status === 'error' ? (
+                <p className="mt-1 text-[14px] text-ink-muted" role="alert">
+                  학습 현황을 불러오지 못했어요.
+                </p>
+              ) : (
+                <p className="mt-1 text-[14px] text-ink-muted" role="status">
+                  학습 현황을 불러오는 중…
+                </p>
+              )}
+            </div>
+            <Link
+              to="/logs"
+              className="inline-flex min-h-11 items-center gap-1 text-[14px] font-semibold text-wine-700 hover:underline"
+            >
+              학습 기록 보기 <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+          {today.status === 'ready' && today.today && goal.minutes !== null && (
+            <div className="mt-3">
+              <div className="tabular mb-1 flex justify-between gap-2 text-[13px] text-ink-muted">
+                <span>하루 목표 {formatMinutes(goal.minutes)}</span>
+                <span>{Math.round((today.today.minutes / goal.minutes) * 100)}% 달성</span>
+              </div>
+              <div
+                className="h-1.5 overflow-hidden rounded-full bg-secondary"
+                role="progressbar"
+                aria-label="오늘 학습 목표 달성률"
+                aria-valuenow={Math.min(
+                  100,
+                  Math.round((today.today.minutes / goal.minutes) * 100),
+                )}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div
+                  className="h-full bg-wine-700"
+                  style={{ width: `${Math.min(100, (today.today.minutes / goal.minutes) * 100)}%` }}
+                />
+              </div>
+            </div>
+          )}
+          {today.status === 'error' && (
+            <button
+              type="button"
+              onClick={today.reload}
+              className="mt-2 text-[13px] font-semibold text-wine-700 underline"
+            >
+              다시 시도
+            </button>
+          )}
+        </section>
 
         <section
           aria-labelledby="my-rooms-title"

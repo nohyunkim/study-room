@@ -8,6 +8,8 @@ build/
 .vite/
 coverage/
 test-results/
+playwright-report/
+blob-report/
 *.local
 
 # env files (keep .env.example)
@@ -18,6 +20,22 @@ test-results/
 # supabase local
 supabase/.temp/
 supabase/.branches/
+
+# Local worktrees, agent scratch files, and validation artifacts
+/.worktrees/
+/.agents/tmp/
+/.codex/
+docs/local/
+docs/devlog.md
+docs/plan.md
+docs/step*-report.md
+docs/step*-integration-report.md
+docs/step*-handoff.md
+docs/step*-performance.md
+docs/images/step*/before/
+docs/images/step*/after/
+*.tmp
+*.bak
 
 # logs
 *.log
