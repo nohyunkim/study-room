@@ -105,7 +105,7 @@ export function QuizRunner({
                 <li key={i} className="px-5 py-4">
                   <p className="flex items-start gap-2 text-[15px] font-semibold text-ink">
                     <ResultMark right={right} />
-                    <span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
                       <span className="tabular">{i + 1}. </span>
                       {q.question}
                     </span>
@@ -113,7 +113,7 @@ export function QuizRunner({
                   <dl className="mt-2 grid gap-1 pl-7 text-[14px]">
                     <div className="flex gap-2">
                       <dt className="shrink-0 text-ink-muted">정답</dt>
-                      <dd className="font-semibold text-ink">
+                      <dd className="min-w-0 font-semibold [overflow-wrap:anywhere] text-ink">
                         <span className="tabular">{q.answer_index + 1}번 </span>
                         {q.choices[q.answer_index]}
                       </dd>
@@ -121,7 +121,7 @@ export function QuizRunner({
                     {!right && answers[i] !== null && (
                       <div className="flex gap-2">
                         <dt className="shrink-0 text-ink-muted">내 답</dt>
-                        <dd className="text-ink">
+                        <dd className="min-w-0 [overflow-wrap:anywhere] text-ink">
                           <span className="tabular">{(answers[i] as number) + 1}번 </span>
                           {q.choices[answers[i] as number]}
                         </dd>
@@ -129,7 +129,7 @@ export function QuizRunner({
                     )}
                     <div className="flex gap-2">
                       <dt className="shrink-0 text-ink-muted">해설</dt>
-                      <dd className="text-ink">{q.explanation}</dd>
+                      <dd className="min-w-0 [overflow-wrap:anywhere] text-ink">{q.explanation}</dd>
                     </div>
                   </dl>
                 </li>
@@ -188,7 +188,7 @@ export function QuizRunner({
                   disabled={answered}
                   aria-pressed={isPicked}
                   className={cn(
-                    'flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-[15px] transition-colors',
+                    'flex min-h-11 w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-[15px] transition-colors',
                     state === 'idle' &&
                       'border-line-strong bg-surface text-ink hover:border-wine-600 hover:bg-wine-50',
                     state === 'answer' && 'border-wine-700 bg-wine-50 font-semibold text-ink',
@@ -215,7 +215,7 @@ export function QuizRunner({
                       i + 1
                     )}
                   </span>
-                  <span className="min-w-0 flex-1 break-words">{choice}</span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{choice}</span>
                   {state === 'answer' && (
                     <span className="shrink-0 text-[13px] font-semibold text-wine-700">정답</span>
                   )}
@@ -239,17 +239,23 @@ export function QuizRunner({
                 : `아쉬워요. 정답은 ${current.answer_index + 1}번이에요`}
             </p>
             <p className="mt-1 pl-6.5 text-[14px] leading-relaxed text-ink">
-              {current.explanation}
+              <span className="[overflow-wrap:anywhere]">{current.explanation}</span>
             </p>
           </div>
         )}
       </div>
 
-      <footer className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
         <p className="text-[13px] text-ink-muted">
           {answered ? 'Enter로 넘어가요' : '보기를 누르거나 1~4 키로 고르세요'}
         </p>
-        <Button ref={nextRef} size="lg" className="h-10 px-4" onClick={next} disabled={!answered}>
+        <Button
+          ref={nextRef}
+          size="lg"
+          className="min-h-11 px-4"
+          onClick={next}
+          disabled={!answered}
+        >
           {isLast ? '결과 보기' : '다음 문제'}
           <ArrowRight />
         </Button>

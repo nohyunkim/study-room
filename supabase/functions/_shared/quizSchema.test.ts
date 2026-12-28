@@ -70,4 +70,6 @@ describe('parseQuizResponse: 거부', () => {
     rejects([{ ...good, answer_index: 1.5 }], 'answer_index'))
   it('정답 번호가 문자열이면 거부', () => rejects([{ ...good, answer_index: '0' }], 'answer_index'))
   it('너무 긴 해설 거부', () => rejects([{ ...good, explanation: 'a'.repeat(501) }], 'explanation'))
+  it('빈 응답 거부', () => rejects('   ', '빈 응답'))
+  it('과도하게 긴 원본 응답 거부', () => rejects('x'.repeat(32_001), '너무 김'))
 })

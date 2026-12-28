@@ -40,7 +40,7 @@ export function useRoom(roomId: string | undefined) {
     Promise.all([
       supabase
         .from('rooms')
-        .select('id, name, max_members, invite_code, owner_id')
+        .select('id, name, max_members, invite_code, owner_id, is_active')
         .eq('id', roomId)
         .maybeSingle(),
       supabase
@@ -53,7 +53,7 @@ export function useRoom(roomId: string | undefined) {
         setState((s) => ({ status: 'error', room: s.room }))
         return
       }
-      if (!roomRes.data) {
+      if (!roomRes.data || !roomRes.data.is_active || !roomRes.data.owner_id) {
         setState({ status: 'not-found', room: null })
         return
       }

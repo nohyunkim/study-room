@@ -56,7 +56,7 @@ export function TimerPanel(p: TimerPanelProps) {
           <Button
             variant="ghost"
             size="sm"
-            className="-mr-2 text-[13px] text-ink-muted"
+            className="-mr-2 min-h-11 text-[13px] text-ink-muted"
             onClick={p.onSettings}
             disabled={p.pending}
           >
@@ -123,7 +123,7 @@ export function TimerPanel(p: TimerPanelProps) {
       {p.canControl ? (
         <div className="flex flex-wrap gap-1.5 px-5 pt-4 pb-5 sm:gap-2">
           {p.view === 'finished' ? (
-            <Button size="lg" className="h-10 px-4" onClick={p.onSkip} disabled={p.pending}>
+            <Button size="lg" className="min-h-11 px-4" onClick={p.onSkip} disabled={p.pending}>
               <Play />
               {skipLabel}
             </Button>
@@ -131,7 +131,7 @@ export function TimerPanel(p: TimerPanelProps) {
             <>
               <Button
                 size="lg"
-                className="h-10 px-4"
+                className="min-h-11 px-4"
                 onClick={p.view === 'running' ? p.onPause : p.onStart}
                 disabled={p.pending}
               >
@@ -141,7 +141,7 @@ export function TimerPanel(p: TimerPanelProps) {
               <Button
                 size="lg"
                 variant="outline"
-                className="h-10 px-4"
+                className="min-h-11 px-4"
                 onClick={p.onSkip}
                 disabled={p.pending}
               >
@@ -154,7 +154,7 @@ export function TimerPanel(p: TimerPanelProps) {
             <Button
               size="lg"
               variant="ghost"
-              className="h-10 px-2.5 text-ink-muted sm:px-3"
+              className="min-h-11 px-2.5 text-ink-muted sm:px-3"
               onClick={p.onReset}
               disabled={p.pending}
               aria-label="초기화"

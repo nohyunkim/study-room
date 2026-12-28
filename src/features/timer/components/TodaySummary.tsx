@@ -41,9 +41,13 @@ export function TodaySummary({
       <h2 id="today-title" className="sr-only">
         오늘 내 공부
       </h2>
-      <div className="grid grid-cols-3 divide-x divide-line bg-wine-50/60" aria-busy={loading}>
-        <Stat label="오늘 내 공부" value={studiedMin === null ? '–' : formatMinutes(studied)} />
-        <div className="px-3 py-3.5 sm:px-5">
+      <div className="grid grid-cols-2 bg-wine-50/60 sm:grid-cols-3" aria-busy={loading}>
+        <Stat
+          label="오늘 내 공부"
+          value={studiedMin === null ? '–' : formatMinutes(studied)}
+          className="border-r border-line"
+        />
+        <div className="px-4 py-3.5 sm:border-r sm:border-line sm:px-5">
           {onEditGoal && goalMin !== null ? (
             <button
               type="button"
@@ -74,7 +78,11 @@ export function TodaySummary({
             />
           </div>
         </div>
-        <Stat label="목표까지" value={loading ? '–' : left === 0 ? '달성!' : formatMinutes(left)} />
+        <Stat
+          label="목표까지"
+          value={loading ? '–' : left === 0 ? '달성!' : formatMinutes(left)}
+          className="col-span-2 border-t border-line sm:col-span-1 sm:border-t-0"
+        />
       </div>
       {loadError && (
         <div
@@ -94,9 +102,17 @@ export function TodaySummary({
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  className = '',
+}: {
+  label: string
+  value: string
+  className?: string
+}) {
   return (
-    <div className="px-3 py-3.5 sm:px-5">
+    <div className={`px-4 py-3.5 sm:px-5 ${className}`}>
       <p className="text-[12px] font-medium text-ink-muted">{label}</p>
       <p className="tabular mt-0.5 text-lg font-bold text-ink sm:text-xl">{value}</p>
     </div>

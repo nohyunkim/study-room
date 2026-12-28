@@ -23,6 +23,68 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_quota_requests: {
+        Row: {
+          created_at: string
+          failure_reason: string | null
+          lease_expires_at: string | null
+          quiz_id: string | null
+          request_id: string
+          status: string
+          study_log_id: string
+          updated_at: string
+          usage_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          failure_reason?: string | null
+          lease_expires_at?: string | null
+          quiz_id?: string | null
+          request_id: string
+          status: string
+          study_log_id: string
+          updated_at?: string
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          failure_reason?: string | null
+          lease_expires_at?: string | null
+          quiz_id?: string | null
+          request_id?: string
+          status?: string
+          study_log_id?: string
+          updated_at?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'ai_quota_requests_quiz_id_fkey'
+            columns: ['quiz_id']
+            isOneToOne: false
+            referencedRelation: 'quizzes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'ai_quota_requests_study_log_id_user_id_fkey'
+            columns: ['study_log_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'study_logs'
+            referencedColumns: ['id', 'user_id']
+          },
+          {
+            foreignKeyName: 'ai_quota_requests_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       ai_usage: {
         Row: {
           count: number
@@ -258,26 +320,29 @@ export type Database = {
           created_at: string
           id: string
           invite_code: string
+          is_active: boolean
           max_members: number
           name: string
-          owner_id: string
+          owner_id: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           invite_code: string
+          is_active?: boolean
           max_members?: number
           name: string
-          owner_id: string
+          owner_id?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           invite_code?: string
+          is_active?: boolean
           max_members?: number
           name?: string
-          owner_id?: string
+          owner_id?: string | null
         }
         Relationships: [
           {
@@ -340,9 +405,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      today_study_summary: {
-        Args: Record<PropertyKey, never>
-        Returns: { minutes: number; count: number }[]
+      complete_ai_quiz_request: {
+        Args: { p_model: string; p_questions: Json; p_request_id: string; p_user_id: string }
+        Returns: {
+          created_at: string
+          questions: Json
+          quiz_id: string
+          study_log_id: string
+          usage_date: string
+          used: number
+        }[]
       }
       consume_ai_quota: { Args: { p_limit: number; p_user_id: string }; Returns: number }
       create_room: {
@@ -351,9 +423,10 @@ export type Database = {
           created_at: string
           id: string
           invite_code: string
+          is_active: boolean
           max_members: number
           name: string
-          owner_id: string
+          owner_id: string | null
         }
         SetofOptions: {
           from: '*'
@@ -362,9 +435,46 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      get_my_ai_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          usage_date: string
+          used: number
+        }[]
+      }
+      inspect_ai_quota_recovery: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active_reservations: number
+          expired_reservations: number
+          oldest_expired_at: string
+          refunded_requests: number
+        }[]
+      }
       join_room_by_code: { Args: { p_code: string }; Returns: string }
+      reclaim_expired_ai_quota: { Args: { p_limit?: number }; Returns: number }
       refund_ai_quota: { Args: { p_usage_date?: string; p_user_id: string }; Returns: number }
+      refund_ai_quota_request: {
+        Args: { p_reason?: string; p_request_id: string; p_user_id: string }
+        Returns: {
+          already_refunded: boolean
+          refunded: boolean
+          refunded_date_used: number
+          today_used: number
+          usage_date: string
+        }[]
+      }
       regenerate_invite_code: { Args: { p_room_id: string }; Returns: string }
+      renew_ai_quota_lease: { Args: { p_request_id: string; p_user_id: string }; Returns: boolean }
+      reserve_ai_quota: {
+        Args: { p_limit: number; p_request_id: string; p_study_log_id: string; p_user_id: string }
+        Returns: {
+          outcome: string
+          quiz_id: string
+          usage_date: string
+          used: number
+        }[]
+      }
       send_room_message: {
         Args: { p_body: string; p_room_id: string }
         Returns: {
@@ -492,6 +602,13 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      today_study_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          count: number
+          minutes: number
+        }[]
       }
       transfer_ownership: {
         Args: { p_new_owner_id: string; p_room_id: string }

@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, NotebookPen, Plus } from 'lucide-react'
+import { ChevronDown, LogOut, NotebookPen, Plus, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
 import {
   DropdownMenu,
@@ -64,6 +64,7 @@ export function AppHeader({
                 key={r.id}
                 to={`/rooms/${r.id}`}
                 aria-current={r.active ? 'page' : undefined}
+                title={r.name}
                 className={cn(
                   'flex shrink-0 items-center gap-2 rounded-t-lg px-4 py-3 text-[14px] font-medium transition-colors',
                   r.active ? 'bg-background text-ink' : 'text-wine-100 hover:bg-wine-800',
@@ -123,6 +124,11 @@ export function AppHeader({
               {email && <p className="truncate text-[13px] text-ink-muted">{email}</p>}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/account">
+                <UserRound />내 계정
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={onSignOut} disabled={!onSignOut}>
               <LogOut />
               로그아웃

@@ -75,11 +75,10 @@
     },
 
     "seed": {
-      // If enabled, seeds the database after migrations during a db reset.
-      "enabled": true,
-      // Specifies an ordered list of seed files to load during db reset.
-      // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-      "sql_paths": ["./seed.sql"]
+      // StudyRoom은 초기 시드 데이터 없이 마이그레이션만으로 동작한다.
+      // 테스트 데이터는 각 실행마다 고유 ID로 생성·정리하며, 시드 파일 누락 경고를 막기 위해 비활성화한다.
+      "enabled": false,
+      "sql_paths": []
     },
 
     "network_restrictions": {
@@ -466,7 +465,9 @@
   },
 
   "analytics": {
-    "enabled": true,
+    // 로컬 Vector 로그 수집기는 Windows Docker Desktop의 비인증 TCP 2375 포트를 요구해
+    // 반복 재시작(SR-14)을 일으킨다. Docker 보안 정책을 완화하지 않기 위해 기본 비활성화한다.
+    "enabled": false,
     "port": 54327,
     // Configure one of the supported backends: `postgres`, `bigquery`.
     "backend": "postgres"

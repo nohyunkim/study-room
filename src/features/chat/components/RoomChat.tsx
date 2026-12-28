@@ -101,7 +101,7 @@ export function RoomChat({
   return (
     <section
       aria-labelledby="chat-title"
-      className="flex h-[440px] flex-col rounded-xl border border-line bg-surface lg:col-start-2 lg:row-start-3"
+      className="order-3 flex h-[min(440px,62dvh)] min-h-[280px] min-w-0 flex-col rounded-xl border border-line bg-surface lg:order-none lg:col-start-2 lg:row-start-3"
     >
       <header className="flex items-baseline justify-between gap-3 border-b border-line px-5 py-3">
         <h2 id="chat-title" className="text-[15px] font-semibold text-ink">
@@ -154,7 +154,11 @@ export function RoomChat({
                 )}
                 <div className={cn('flex flex-col gap-1', g.mine ? 'items-end' : 'items-start')}>
                   <p className="tabular flex items-baseline gap-2 px-1 text-[12px] text-ink-muted">
-                    {!g.mine && <span className="font-semibold text-ink">{g.name}</span>}
+                    {!g.mine && (
+                      <span className="min-w-0 font-semibold [overflow-wrap:anywhere] text-ink">
+                        {g.name}
+                      </span>
+                    )}
                     <time dateTime={new Date(g.at).toISOString()}>{formatClock(g.at)}</time>
                   </p>
                   {g.messages.map((m) => (
@@ -186,7 +190,10 @@ export function RoomChat({
         )}
       </div>
 
-      <form onSubmit={submit} className="border-t border-line px-4 py-3 sm:px-5">
+      <form
+        onSubmit={submit}
+        className="border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5"
+      >
         <div className="flex gap-2">
           <Input
             ref={inputRef}
@@ -202,9 +209,9 @@ export function RoomChat({
             aria-describedby={error ? 'chat-error' : undefined}
             autoComplete="off"
             enterKeyHint="send"
-            className="h-10"
+            className="h-11 min-w-0"
           />
-          <Button type="submit" size="lg" className="h-10 px-3.5" disabled={!length || sending}>
+          <Button type="submit" size="lg" className="min-h-11 px-3.5" disabled={!length || sending}>
             {sending ? <Loader2 className="animate-spin" aria-hidden /> : <SendHorizontal />}
             <span className="sr-only sm:not-sr-only">보내기</span>
           </Button>

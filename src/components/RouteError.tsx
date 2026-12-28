@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 export function RouteError() {
   const error = useRouteError()
   useEffect(() => {
+    document.title = '화면 오류 | StudyRoom'
     console.error(error)
   }, [error])
 

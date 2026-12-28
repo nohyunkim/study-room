@@ -165,9 +165,9 @@ function RoomContent({ roomId }: { roomId: string | undefined }) {
           <NotFound error={status === 'error'} onRetry={reload} />
         ) : (
           <>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="min-w-0">
-                <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em] break-words text-ink">
+            <div className="flex min-w-0 flex-wrap items-end justify-between gap-4">
+              <div className="min-w-0 max-w-full flex-1 basis-[18rem]">
+                <h1 className="text-[clamp(1.4rem,5vw,1.75rem)] leading-tight font-bold tracking-[-0.02em] [overflow-wrap:anywhere] text-ink">
                   {room.name}
                 </h1>
                 <p className="tabular mt-1 text-[14px] text-ink-muted">
@@ -177,13 +177,13 @@ function RoomContent({ roomId }: { roomId: string | undefined }) {
                   · {room.maxMembers}석 중 {room.members.length}석 사용 중
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <span className="text-[13px] text-ink-muted">초대 코드</span>
                 <InviteCodeBox code={room.inviteCode} />
                 {isOwner ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="lg" className="h-9">
+                      <Button variant="outline" size="lg" className="min-h-11">
                         <Wrench />방 관리
                       </Button>
                     </DropdownMenuTrigger>
@@ -216,7 +216,7 @@ function RoomContent({ roomId }: { roomId: string | undefined }) {
                   <Button
                     variant="outline"
                     size="lg"
-                    className="h-9"
+                    className="min-h-11"
                     onClick={() => setConfirm({ kind: 'leave' })}
                   >
                     <LogOut />방 나가기
@@ -225,7 +225,7 @@ function RoomContent({ roomId }: { roomId: string | undefined }) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr]">
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_1fr]">
               {timer.timer ? (
                 <SharedTimer
                   timer={timer.timer}
@@ -278,7 +278,7 @@ function RoomContent({ roomId }: { roomId: string | undefined }) {
 
               <section
                 aria-labelledby="hall-title"
-                className="flex flex-col rounded-xl border border-line bg-surface lg:col-start-2 lg:row-span-2 lg:row-start-1"
+                className="order-4 flex min-w-0 flex-col rounded-xl border border-line bg-surface lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1"
               >
                 <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-2.5">
                   <div className="flex items-baseline gap-3">
@@ -326,7 +326,7 @@ function RoomContent({ roomId }: { roomId: string | undefined }) {
 
               <section
                 aria-labelledby="members-title"
-                className="flex flex-col self-start rounded-xl border border-line bg-surface"
+                className="order-5 flex min-w-0 flex-col self-start rounded-xl border border-line bg-surface lg:order-none"
               >
                 <header className="flex items-center justify-between border-b border-line px-5 py-3">
                   <h2 id="members-title" className="text-[15px] font-semibold text-ink">
