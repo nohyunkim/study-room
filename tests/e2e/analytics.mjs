@@ -81,6 +81,7 @@ try {
   await insert(user.token, '긴'.repeat(40), 1, '긴 학습 기록 '.repeat(300))
   await page.reload()
   await page.getByText('1시간 1분', { exact: true }).first().waitFor()
+  await page.locator('li p').filter({ hasText: '긴 학습 기록' }).waitFor()
   await page.screenshot({ path: path.join(shots, '320-long.png'), fullPage: true })
   assert.equal(
     await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
