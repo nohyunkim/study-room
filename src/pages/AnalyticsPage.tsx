@@ -142,6 +142,12 @@ export function AnalyticsPage() {
     valid && dataKey === `${userId}:${range.start}:${range.end}:${retry}` ? rawData : null
   const stats =
     data && goalMinutes && goal.status === 'ready' ? metrics(data, goalMinutes, today) : null
+  const trendMax = Math.max(
+    1,
+    goalMinutes,
+    ...(data?.days ?? []).map((day) => day.minutes),
+    ...(data?.previousDays ?? []).map((day) => day.minutes),
+  )
   const currentCalendar = calendarKey === `${userId}:${month}:${retry}` ? calendar : []
   const currentDetails = detailKey === `${userId}:${selected}:${detailRetry}` ? details : []
   const calendarMap = new Map(currentCalendar.map((day) => [day.date, day]))
@@ -282,7 +288,8 @@ export function AnalyticsPage() {
                 일별 학습 시간
               </h2>
               <p className="mt-1 text-xs text-ink-muted">
-                막대: 실제 학습 시간 · 점선: 현재 일일 목표 {goal.minutes}분
+                진한 막대: 선택 기간 · 연한 막대: 이전 동일 기간의 같은 순서 날짜 · 점선: 현재 일일
+                목표 {goal.minutes}분
               </p>
               <div className="mt-3 flex flex-wrap gap-4 text-sm" aria-label="기간별 학습량 비교">
                 <span>선택 기간 {time(stats.total)}</span>
@@ -294,27 +301,35 @@ export function AnalyticsPage() {
                     aria-hidden="true"
                     className="pointer-events-none absolute right-0 left-0 border-t-2 border-dashed border-wine-700/70"
                     style={{
-                      bottom: `${19 + (goalMinutes / Math.max(goalMinutes, ...data.days.map((d) => d.minutes), 1)) * 130}px`,
+                      bottom: `${19 + (goalMinutes / trendMax) * 130}px`,
                     }}
                   />
-                  {data.days.map((day) => (
+                  {data.days.map((day, index) => (
                     <button
                       type="button"
                       onClick={() => {
                         setSelected(day.date)
                         setMonth(monthStart(day.date))
                       }}
-                      aria-label={`${day.date}, ${time(day.minutes)} 학습. 상세 기록 보기`}
+                      aria-label={`${day.date}, ${time(day.minutes)} 학습. 이전 기간 ${data.previousDays[index]?.date}: ${time(data.previousDays[index]?.minutes ?? 0)}. 상세 기록 보기`}
                       key={day.date}
                       className="relative z-10 flex w-7 flex-col items-center justify-end gap-1 focus-visible:outline-2 focus-visible:outline-wine-700 sm:w-9"
                       title={`${day.date}: ${time(day.minutes)}`}
                     >
-                      <div
-                        className="w-4 rounded-t bg-wine-700 sm:w-5"
-                        style={{
-                          height: `${Math.max(day.minutes ? 3 : 0, (day.minutes / Math.max(goalMinutes, ...data.days.map((d) => d.minutes), 1)) * 130)}px`,
-                        }}
-                      />
+                      <div className="flex items-end gap-0.5">
+                        <div
+                          className="w-2 rounded-t bg-wine-700"
+                          style={{
+                            height: `${Math.max(day.minutes ? 3 : 0, (day.minutes / trendMax) * 130)}px`,
+                          }}
+                        />
+                        <div
+                          className="w-2 rounded-t bg-wine-700/35"
+                          style={{
+                            height: `${Math.max(data.previousDays[index]?.minutes ? 3 : 0, ((data.previousDays[index]?.minutes ?? 0) / trendMax) * 130)}px`,
+                          }}
+                        />
+                      </div>
                       <span className="text-[10px] text-ink-muted">
                         {Number(day.date.slice(-2))}
                       </span>
@@ -330,15 +345,20 @@ export function AnalyticsPage() {
                       <tr>
                         <th>날짜</th>
                         <th>학습 시간</th>
+                        <th>이전 날짜 · 시간</th>
                         <th>기록</th>
                         <th>현재 목표</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {data.days.map((day) => (
+                      {data.days.map((day, index) => (
                         <tr key={day.date} className="border-t border-line">
                           <td>{day.date}</td>
                           <td>{time(day.minutes)}</td>
+                          <td>
+                            {data.previousDays[index]?.date} ·{' '}
+                            {time(data.previousDays[index]?.minutes ?? 0)}
+                          </td>
                           <td>{day.count}개</td>
                           <td>{day.minutes >= goalMinutes ? '달성' : '미달성'}</td>
                         </tr>

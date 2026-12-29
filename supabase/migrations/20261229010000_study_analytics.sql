@@ -38,6 +38,10 @@ begin
            coalesce(a.log_count, 0) as log_count
     from generate_series(p_start, p_end, interval '1 day') d
     left join daily a on a.study_date = d::date
+  ), previous_days as (
+    select d::date as study_date, coalesce(a.minutes, 0) as minutes
+    from generate_series(v_previous_start, p_start - 1, interval '1 day') d
+    left join daily a on a.study_date = d::date
   ), subjects as (
     select subject, sum(duration_min)::bigint as minutes
     from scoped where study_date between p_start and p_end
@@ -46,6 +50,8 @@ begin
   select jsonb_build_object(
     'days', (select jsonb_agg(jsonb_build_object('date', study_date, 'minutes', minutes,
       'count', log_count) order by study_date) from days),
+    'previousDays', (select jsonb_agg(jsonb_build_object('date', study_date, 'minutes', minutes)
+      order by study_date) from previous_days),
     'subjects', coalesce((select jsonb_agg(jsonb_build_object('subject', subject,
       'minutes', minutes) order by minutes desc, subject) from subjects), '[]'::jsonb),
     'previousMinutes', coalesce((select sum(minutes) from daily

@@ -2,6 +2,7 @@ export type Day = { date: string; minutes: number; count: number }
 export type Subject = { subject: string; minutes: number }
 export type Analytics = {
   days: Day[]
+  previousDays: { date: string; minutes: number }[]
   subjects: Subject[]
   previousMinutes: number
   previousStart: string

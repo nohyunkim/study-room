@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(16);
 create schema tests;
 create function tests.login(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -38,6 +38,7 @@ select tests.login('eeeeeeee-2222-0000-0000-000000000001');
 select is((public.study_analytics((now() at time zone 'Asia/Seoul')::date, (now() at time zone 'Asia/Seoul')::date)->'days'->0->>'minutes')::integer, 35, 'Korea midnight lower bound included');
 select is((public.study_analytics((now() at time zone 'Asia/Seoul')::date - 1, (now() at time zone 'Asia/Seoul')::date)->'days'->0->>'minutes')::integer, 7, 'before midnight belongs to previous Korea day');
 select is((public.study_analytics((now() at time zone 'Asia/Seoul')::date - 1, (now() at time zone 'Asia/Seoul')::date)->>'currentStreak')::integer, 2, 'streak spans two Korea days');
+select is(jsonb_array_length(public.study_analytics((now() at time zone 'Asia/Seoul')::date - 1, (now() at time zone 'Asia/Seoul')::date)->'previousDays'), 2, 'previous trend has same number of days');
 
 select tests.login('eeeeeeee-2222-0000-0000-000000000002');
 select is((public.study_analytics((now() at time zone 'Asia/Seoul')::date, (now() at time zone 'Asia/Seoul')::date)->'days'->0->>'minutes')::integer, 0, 'other user isolated');

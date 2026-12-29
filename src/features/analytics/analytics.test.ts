@@ -21,6 +21,7 @@ describe('analytics calendar rules', () => {
 
 describe('analytics metrics', () => {
   const data: Analytics = {
+    previousDays: [],
     days: [
       { date: '2026-12-28', minutes: 30, count: 2 },
       { date: '2026-12-29', minutes: 0, count: 0 },
