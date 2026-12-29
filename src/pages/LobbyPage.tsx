@@ -145,6 +145,13 @@ export function LobbyPage() {
           )}
         </section>
 
+        <Link
+          to="/analytics"
+          className="flex min-h-11 items-center justify-between rounded-xl border border-line bg-surface px-5 py-4 text-[14px] font-semibold text-wine-700 hover:underline"
+        >
+          학습 통계와 캘린더 보기 <ArrowRight className="size-4" aria-hidden />
+        </Link>
+
         <section
           aria-labelledby="my-rooms-title"
           aria-busy={status === 'loading'}
