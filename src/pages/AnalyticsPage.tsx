@@ -8,6 +8,7 @@ import { signOut } from '@/features/auth/signOut'
 import { useDailyGoal } from '@/features/study-logs/dailyGoal'
 import { supabase } from '@/lib/supabase'
 import { formatMinutes } from '@/lib/format'
+import { useNow } from '@/lib/useNow'
 import {
   addDays,
   addMonths,
@@ -46,7 +47,7 @@ type Detail = {
 export function AnalyticsPage() {
   const { session, nickname } = useSession()
   const userId = session?.user.id
-  const today = kstToday()
+  const today = kstToday(new Date(useNow(60_000)))
   const goal = useDailyGoal(userId)
   const [period, setPeriod] = useState('week')
   const [custom, setCustom] = useState(() => ({ start: addDays(kstToday(), -6), end: kstToday() }))
