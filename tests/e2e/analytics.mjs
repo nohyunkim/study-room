@@ -24,7 +24,7 @@ let page
 try {
   const user = await fixtures.createUser('analytics', '통계 검사')
   const other = await fixtures.createUser('analytics-other', '다른 사용자')
-  const insert = async (token, subject, minutes) => {
+  const insert = async (token, subject, minutes, content = `${subject} 학습 기록`) => {
     const res = await fetch(`${config.apiUrl}/rest/v1/study_logs`, {
       method: 'POST',
       headers: {
@@ -32,7 +32,7 @@ try {
         Authorization: `Bearer ${token}`,
         'content-type': 'application/json',
       },
-      body: JSON.stringify({ subject, content: `${subject} 학습 기록`, duration_min: minutes }),
+      body: JSON.stringify({ subject, content, duration_min: minutes }),
     })
     assert.equal(res.status, 201, await res.text())
   }
@@ -55,7 +55,8 @@ try {
   await page.getByLabel('기간 선택').selectOption('30')
   await page.getByLabel('기간 선택').selectOption('7')
   await page.getByLabel('기간 선택').selectOption('week')
-  await page.getByRole('button', { name: '이전 달' }).click()
+  await page.getByRole('button', { name: '이전 달' }).focus()
+  await page.keyboard.press('Enter')
   await page.getByRole('button', { name: '다음 달' }).click()
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Seoul',
@@ -77,6 +78,15 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
     assert.equal(overflow, false, `horizontal overflow at ${width}px`)
   }
+  await insert(user.token, '긴'.repeat(40), 1, '긴 학습 기록 '.repeat(300))
+  await page.reload()
+  await page.getByText('1시간 1분', { exact: true }).first().waitFor()
+  await page.screenshot({ path: path.join(shots, '320-long.png'), fullPage: true })
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+    false,
+    'long content causes horizontal overflow',
+  )
   let fail = true
   await page.route('**/rest/v1/rpc/study_analytics', async (route) => {
     if (fail)
@@ -95,7 +105,7 @@ try {
     .filter({ hasText: '학습 통계를 불러오지 못했습니다' })
     .getByRole('button', { name: '다시 시도' })
     .click()
-  await page.getByText('1시간', { exact: true }).first().waitFor()
+  await page.getByText('1시간 1분', { exact: true }).first().waitFor()
   await page.unrouteAll()
   await page.evaluate(() => localStorage.clear())
   await page.reload()
