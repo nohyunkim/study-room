@@ -24,6 +24,7 @@ let page
 try {
   const user = await fixtures.createUser('analytics', '통계 검사')
   const other = await fixtures.createUser('analytics-other', '다른 사용자')
+  const empty = await fixtures.createUser('analytics-empty', '첫 사용자')
   const insert = async (token, subject, minutes, content = `${subject} 학습 기록`) => {
     const res = await fetch(`${config.apiUrl}/rest/v1/study_logs`, {
       method: 'POST',
@@ -57,6 +58,11 @@ try {
   await page.getByLabel('기간 선택').selectOption('week')
   await page.getByRole('button', { name: '이전 달' }).focus()
   await page.keyboard.press('Enter')
+  await page
+    .getByRole('button', { name: /학습 기록 없음/ })
+    .first()
+    .click()
+  await page.getByText('선택한 날짜에 학습 기록이 없습니다.').waitFor()
   await page.getByRole('button', { name: '다음 달' }).click()
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Seoul',
@@ -127,8 +133,18 @@ try {
     throw error
   }
   assert.equal(await page.getByText('수학', { exact: true }).count(), 0)
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.waitForURL('**/login')
+  await page.fill('input[name="email"]', empty.email)
+  await page.fill('input[name="password"]', empty.password)
+  await page.click('button[type="submit"]')
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 12000 })
+  await page.goto(`${app.baseUrl}/analytics`)
+  await page.getByText('이 기간에는 학습 기록이 없습니다.').waitFor()
+  await page.getByText('과목 데이터가 없습니다.').waitFor()
   console.log(
-    'PASS analytics Chromium: protected route, real RPC total, isolation, rapid periods, calendar, retry, account switch, six viewport widths',
+    'PASS analytics Chromium: protected route, real RPC total, isolation, rapid periods, empty day and user, calendar, retry, account switch, six viewport widths',
   )
   console.log(`Screenshots: ${shots}`)
 } finally {
