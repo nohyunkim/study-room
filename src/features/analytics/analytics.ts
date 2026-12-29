@@ -68,14 +68,16 @@ export function validRange(start: string, end: string, today = kstToday()) {
 export function metrics(data: Analytics, goal: number, today = kstToday()) {
   const total = data.days.reduce((sum, day) => sum + day.minutes, 0)
   const studied = data.days.filter((day) => day.minutes > 0).length
-  const eligible = data.days.filter((day) => day.date <= today)
+  const eligible = data.days.filter(
+    (day) => day.date < today || (day.date === today && day.minutes >= goal),
+  )
   const achieved = eligible.filter((day) => day.minutes >= goal).length
   return {
     total,
     studied,
     average: data.days.length ? total / data.days.length : 0,
     achieved,
-    achievementRate: eligible.length ? (achieved / eligible.length) * 100 : 0,
+    achievementRate: eligible.length ? (achieved / eligible.length) * 100 : null,
     change:
       data.previousMinutes === 0
         ? null

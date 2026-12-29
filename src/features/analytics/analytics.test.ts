@@ -39,12 +39,20 @@ describe('analytics metrics', () => {
       average: 15,
       studied: 1,
       achieved: 1,
-      achievementRate: 50,
+      achievementRate: 100,
       change: null,
     })
-    expect(metrics({ ...data, days: [] }, 30).achievementRate).toBe(0)
+    expect(metrics({ ...data, days: [] }, 30).achievementRate).toBeNull()
+    expect(metrics({ ...data, days: [data.days[1]] }, 30, '2026-12-29').achievementRate).toBeNull()
   })
   it('compares nonzero previous periods', () => {
     expect(metrics({ ...data, previousMinutes: 60 }, 30).change).toBe(-50)
+  })
+  it('counts today after the goal is reached', () => {
+    const withToday = {
+      ...data,
+      days: [data.days[0], { date: '2026-12-29', minutes: 30, count: 1 }],
+    }
+    expect(metrics(withToday, 30, '2026-12-29').achievementRate).toBe(100)
   })
 })

@@ -262,7 +262,12 @@ export function AnalyticsPage() {
                 ['현재 연속 학습', `${data.currentStreak}일`],
                 ['최고 연속 학습', `${data.bestStreak}일`],
                 ['목표 달성일', `${stats.achieved}일`],
-                ['목표 달성률', `${Math.round(stats.achievementRate)}%`],
+                [
+                  '목표 달성률',
+                  stats.achievementRate === null
+                    ? '산정 전'
+                    : `${Math.round(stats.achievementRate)}%`,
+                ],
                 [
                   '이전 기간 대비',
                   data.previousMinutes === 0
@@ -278,9 +283,10 @@ export function AnalyticsPage() {
             </section>
             <p className="text-xs text-ink-muted">
               연속 학습은 하루 1분 이상 기록한 날짜가 이어진 횟수입니다. 오늘 기록이 없으면 어제까지
-              유지합니다. 목표 달성률은 조회한 날짜 중 현재 목표 {goal.minutes}분 이상인 날짜의
-              비율이며 과거 목표 이력은 반영하지 않습니다. 이전 기간: {data.previousStart} ~{' '}
-              {data.previousEnd} ({time(data.previousMinutes)}).
+              유지합니다. 목표 달성률은 종료된 날짜와 오늘 목표를 이미 달성한 경우만 대상으로
+              계산합니다. 현재 목표 {goal.minutes}분을 기준으로 하며 과거 목표 이력은 반영하지
+              않습니다. 이전 기간: {data.previousStart} ~ {data.previousEnd} (
+              {time(data.previousMinutes)}).
             </p>
             {stats.total === 0 && <p className={card}>이 기간에는 학습 기록이 없습니다.</p>}
             <section className={card} aria-labelledby="trend-title">
@@ -360,7 +366,13 @@ export function AnalyticsPage() {
                             {time(data.previousDays[index]?.minutes ?? 0)}
                           </td>
                           <td>{day.count}개</td>
-                          <td>{day.minutes >= goalMinutes ? '달성' : '미달성'}</td>
+                          <td>
+                            {day.minutes >= goalMinutes
+                              ? '달성'
+                              : day.date === today
+                                ? '진행 중'
+                                : '미달성'}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -470,7 +482,7 @@ export function AnalyticsPage() {
                     disabled={future}
                     onClick={() => setSelected(key)}
                     aria-pressed={selected === key}
-                    aria-label={`${key}, ${future ? '미래 날짜' : minutes ? `${time(minutes)} 학습, ${reached ? '현재 목표 달성' : '현재 목표 미달성'}` : '학습 기록 없음'}${key === today ? ', 오늘' : ''}`}
+                    aria-label={`${key}, ${future ? '미래 날짜' : minutes ? `${time(minutes)} 학습, ${reached ? '현재 목표 달성' : key === today ? '목표 진행 중' : '현재 목표 미달성'}` : key === today ? '오늘 목표 진행 중, 학습 기록 없음' : '학습 기록 없음'}${key === today ? ', 오늘' : ''}`}
                     className={`flex min-h-11 min-w-0 flex-col items-center justify-center rounded-md border text-xs focus-visible:outline-2 focus-visible:outline-wine-700 ${selected === key ? 'border-wine-700 ring-1 ring-wine-700' : 'border-line'} ${future ? 'opacity-40' : ''}`}
                     style={
                       minutes
@@ -529,7 +541,9 @@ export function AnalyticsPage() {
                     ? (selectedSummary?.minutes ??
                         currentDetails.reduce((s, d) => s + d.duration_min, 0)) >= goal.minutes
                       ? '현재 목표 달성'
-                      : '현재 목표 미달성'
+                      : selected === today
+                        ? '목표 진행 중'
+                        : '현재 목표 미달성'
                     : '목표 확인 중'}
               </p>
               {currentDetails.length === 0 ? (
