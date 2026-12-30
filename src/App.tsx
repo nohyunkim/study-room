@@ -40,6 +40,13 @@ const router = createBrowserRouter([
           },
           { path: '/logs', element: <LogsPage /> },
           {
+            path: '/analytics',
+            lazy: async () => {
+              const { AnalyticsPage } = await import('@/pages/AnalyticsPage')
+              return { Component: AnalyticsPage }
+            },
+          },
+          {
             path: '/quiz/:quizId',
             lazy: async () => {
               const { QuizPage } = await import('@/pages/QuizPage')

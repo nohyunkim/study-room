@@ -8,12 +8,12 @@ export function cursorFilter(cursor: LogCursor) {
   return `created_at.lt.${cursor.createdAt},and(created_at.eq.${cursor.createdAt},id.lt.${cursor.id})`
 }
 
-export function pageResult<T extends LogIdentity>(rows: T[]) {
-  const shown = rows.slice(0, LOG_PAGE_SIZE)
+export function pageResult<T extends LogIdentity>(rows: T[], pageSize = LOG_PAGE_SIZE) {
+  const shown = rows.slice(0, pageSize)
   return {
     rows: shown,
     cursor: shown.length ? { createdAt: shown.at(-1)!.createdAt, id: shown.at(-1)!.id } : null,
-    hasMore: rows.length > LOG_PAGE_SIZE,
+    hasMore: rows.length > pageSize,
   }
 }
 

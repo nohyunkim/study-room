@@ -405,6 +405,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      study_analytics: { Args: { p_start: string; p_end: string }; Returns: Json }
       complete_ai_quiz_request: {
         Args: { p_model: string; p_questions: Json; p_request_id: string; p_user_id: string }
         Returns: {
