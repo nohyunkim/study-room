@@ -61,7 +61,7 @@ try {
   await page.getByRole('button', { name: '완료 처리' }).click()
   await page.getByRole('button', { name: '완료 취소' }).waitFor()
   await page.getByText('1/1개').first().waitFor()
-  await page.getByText('실제 학습 시간').waitFor()
+  await page.getByText('실제 학습 시간', { exact: true }).waitFor()
   await page.getByText('0분', { exact: true }).first().waitFor()
   await page.getByRole('button', { name: '완료 취소' }).click()
   await page.getByRole('button', { name: '완료 처리' }).waitFor()
@@ -89,6 +89,7 @@ try {
   await page.getByText('지난 미완료 계획이 없어요.').waitFor()
   await page.getByRole('button', { name: '이전 주' }).click()
   await page.getByRole('button', { name: '다음 주' }).click()
+  await page.getByRole('button', { name: today }).click()
   await page
     .locator('li')
     .filter({ hasText: '수학 심화 계획' })

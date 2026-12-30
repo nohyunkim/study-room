@@ -197,11 +197,11 @@ export function PlannerPage() {
           <Button onClick={() => setEditing('new')}>할 일 추가</Button>
         </header>
         <nav aria-label="학습 계획 주간 이동" className={card}>
-          <div className="flex items-center justify-between gap-2">
+          <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:justify-between">
             <Button variant="outline" onClick={() => shiftWeek(-1)} aria-label="이전 주">
               이전 주
             </Button>
-            <p className="text-sm font-semibold">
+            <p className="col-span-2 row-start-1 text-center text-sm font-semibold sm:order-none sm:w-auto">
               {week} ~ {addDays(week, 6)}
             </p>
             <Button variant="outline" onClick={() => shiftWeek(1)} aria-label="다음 주">
@@ -213,6 +213,7 @@ export function PlannerPage() {
               <button
                 key={day}
                 type="button"
+                aria-label={day}
                 aria-pressed={day === selected}
                 onClick={() => chooseDay(day)}
                 className={`min-w-0 rounded-lg px-1 py-2 text-xs focus-visible:outline-2 focus-visible:outline-wine-700 ${day === selected ? 'bg-wine-700 text-white' : 'bg-wine-50 text-ink'}`}
