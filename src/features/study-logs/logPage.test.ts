@@ -7,6 +7,15 @@ const row = (n: number, createdAt = '2026-12-23T12:00:00+00:00') => ({
 })
 
 describe('study log cursor pagination', () => {
+  it.each([99, 100, 101])('keeps the 100-record boundary for %i rows', (count) => {
+    const page = pageResult(
+      Array.from({ length: count }, (_, i) => row(count - i)),
+      100,
+    )
+    expect(page.rows).toHaveLength(Math.min(count, 100))
+    expect(page.hasMore).toBe(count > 100)
+    expect(page.cursor?.id).toBe(String(Math.max(1, count - 99)))
+  })
   it.each([0, 1, 29, 30, 31, 60, 61])('handles %i rows', (count) => {
     const page = pageResult(Array.from({ length: count }, (_, i) => row(i)))
     expect(page.rows).toHaveLength(Math.min(count, LOG_PAGE_SIZE))

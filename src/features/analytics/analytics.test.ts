@@ -16,6 +16,12 @@ describe('analytics calendar rules', () => {
     expect(validRange('2026-12-30', '2027-01-01', '2026-12-31')).toBe(false)
     expect(validRange('2026-12-31', '2026-12-30', '2026-12-31')).toBe(false)
     expect(validRange('2025-01-01', '2026-12-31', '2026-12-31')).toBe(false)
+    expect(validRange('2024-01-01', '2024-12-31', '2024-12-31')).toBe(true)
+    expect(validRange('2024-01-01', '2025-01-01', '2025-01-01')).toBe(false)
+  })
+  it('ends this week and month today, without future dates', () => {
+    expect(rangeFor('week', '2026-12-30')).toEqual({ start: '2026-12-28', end: '2026-12-30' })
+    expect(rangeFor('month', '2026-12-30')).toEqual({ start: '2026-12-01', end: '2026-12-30' })
   })
 })
 
@@ -54,5 +60,7 @@ describe('analytics metrics', () => {
       days: [data.days[0], { date: '2026-12-29', minutes: 30, count: 1 }],
     }
     expect(metrics(withToday, 30, '2026-12-29').achievementRate).toBe(100)
+    expect(metrics(data, 30, '2026-12-29').eligibleCount).toBe(1)
+    expect(metrics({ ...data, days: [data.days[1]] }, 30, '2026-12-29').eligibleCount).toBe(0)
   })
 })

@@ -77,6 +77,7 @@ export function metrics(data: Analytics, goal: number, today = kstToday()) {
     studied,
     average: data.days.length ? total / data.days.length : 0,
     achieved,
+    eligibleCount: eligible.length,
     achievementRate: eligible.length ? (achieved / eligible.length) * 100 : null,
     change:
       data.previousMinutes === 0

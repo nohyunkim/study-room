@@ -18,7 +18,7 @@ const browser = await chromium.launch({
     ? { executablePath: resolveChromiumExecutable(chromium) }
     : {}),
 })
-const shots = path.resolve('test-results/analytics')
+const shots = path.resolve(`test-results/analytics-final-${Date.now()}`)
 fs.mkdirSync(shots, { recursive: true })
 let page
 try {
@@ -106,6 +106,7 @@ try {
   })
   await page.reload()
   await page.getByRole('alert').filter({ hasText: '학습 통계를 불러오지 못했습니다' }).waitFor()
+  await page.screenshot({ path: path.join(shots, 'error.png'), fullPage: true })
   fail = false
   await page
     .getByRole('alert')
@@ -143,6 +144,42 @@ try {
   await page.goto(`${app.baseUrl}/analytics`)
   await page.getByText('이 기간에는 학습 기록이 없습니다.').waitFor()
   await page.getByText('과목 데이터가 없습니다.').waitFor()
+  await page.screenshot({ path: path.join(shots, 'empty.png'), fullPage: true })
+  const detail = page.locator('section[aria-labelledby="detail-title"]')
+  const addRows = async (count) => {
+    const res = await fetch(`${config.apiUrl}/rest/v1/study_logs`, {
+      method: 'POST',
+      headers: {
+        apikey: config.anonKey,
+        Authorization: `Bearer ${empty.token}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(
+        Array.from({ length: count }, (_, i) => ({
+          subject: 'Boundary',
+          content: `record ${i}`,
+          duration_min: 1,
+        })),
+      ),
+    })
+    assert.equal(res.status, 201, await res.text())
+  }
+  for (const count of [99, 100, 101]) {
+    await addRows(count === 99 ? 99 : 1)
+    await page.reload()
+    await detail.getByText(`전체 기록 ${count}개`, { exact: false }).waitFor()
+    await detail.getByText(`현재 표시 ${Math.min(count, 100)}개`, { exact: false }).waitFor()
+    assert.equal(
+      await detail.getByRole('button', { name: '기록 더 보기' }).count(),
+      count > 100 ? 1 : 0,
+    )
+    if (count === 101) {
+      await detail.getByText('총 1시간 41분', { exact: false }).waitFor()
+      await detail.getByRole('button', { name: '기록 더 보기' }).click()
+      await detail.getByText('현재 표시 101개', { exact: false }).waitFor()
+      assert.equal(await detail.getByRole('button', { name: '기록 더 보기' }).count(), 0)
+    }
+  }
   console.log(
     'PASS analytics Chromium: protected route, real RPC total, isolation, rapid periods, empty day and user, calendar, retry, account switch, six viewport widths',
   )

@@ -9,6 +9,7 @@ import { useDailyGoal } from '@/features/study-logs/dailyGoal'
 import { supabase } from '@/lib/supabase'
 import { formatMinutes } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
+import { cursorFilter, mergePage, pageResult } from '@/features/study-logs/logPage'
 import {
   addDays,
   addMonths,
@@ -44,6 +45,20 @@ type Detail = {
   duration_min: number
   created_at: string
 }
+const DETAIL_PAGE_SIZE = 100
+const detailPage = (rows: Detail[]) =>
+  pageResult(
+    rows.map((row) => ({ ...row, createdAt: row.created_at })),
+    DETAIL_PAGE_SIZE,
+  )
+type LoadState = 'loading' | 'ready' | 'error'
+type Resource<T> = { key: string; status: LoadState; value: T }
+type DetailResource = Resource<{
+  rows: Detail[]
+  hasMore: boolean
+  loadingMore: boolean
+  moreError: boolean
+}>
 export function AnalyticsPage() {
   const { session, nickname } = useSession()
   const userId = session?.user.id
@@ -53,94 +68,142 @@ export function AnalyticsPage() {
   const [custom, setCustom] = useState(() => ({ start: addDays(kstToday(), -6), end: kstToday() }))
   const range = rangeFor(period, today, custom)
   const valid = validRange(range.start, range.end, today)
-  const [rawData, setData] = useState<Analytics | null>(null)
-  const [dataKey, setDataKey] = useState('')
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [analyticsResult, setAnalyticsResult] = useState<Resource<Analytics | null>>({
+    key: '',
+    status: 'loading',
+    value: null,
+  })
   const [retry, setRetry] = useState(0)
   const [month, setMonth] = useState(() => monthStart(kstToday()))
-  const [calendar, setCalendar] = useState<Day[]>([])
-  const [calendarKey, setCalendarKey] = useState('')
-  const [calendarState, setCalendarState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [calendarResult, setCalendarResult] = useState<Resource<Day[]>>({
+    key: '',
+    status: 'loading',
+    value: [],
+  })
   const [selected, setSelected] = useState(() => kstToday())
-  const [details, setDetails] = useState<Detail[]>([])
-  const [detailKey, setDetailKey] = useState('')
-  const [detailState, setDetailState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [detailResult, setDetailResult] = useState<DetailResource>({
+    key: '',
+    status: 'loading',
+    value: { rows: [], hasMore: false, loadingMore: false, moreError: false },
+  })
   const [detailRetry, setDetailRetry] = useState(0)
+  const analyticsKey = `${userId}:${range.start}:${range.end}:${retry}`
+  const calendarKey = `${userId}:${month}:${today}:${retry}`
+  const detailKey = `${userId}:${selected}:${detailRetry}`
+  const state = analyticsResult.key === analyticsKey ? analyticsResult.status : 'loading'
+  const calendarState = calendarResult.key === calendarKey ? calendarResult.status : 'loading'
+  const detailState = detailResult.key === detailKey ? detailResult.status : 'loading'
 
   useEffect(() => {
     if (!userId || !valid) return
     let active = true
-    setState('loading')
-    setData(null)
     void supabase
       .rpc('study_analytics', { p_start: range.start, p_end: range.end })
       .then(({ data, error }) => {
         if (!active) return
-        if (error || !data) setState('error')
-        else {
-          setData(data as unknown as Analytics)
-          setDataKey(`${userId}:${range.start}:${range.end}:${retry}`)
-          setState('ready')
-        }
+        setAnalyticsResult({
+          key: analyticsKey,
+          status: error || !data ? 'error' : 'ready',
+          value: error || !data ? null : (data as unknown as Analytics),
+        })
       })
     return () => {
       active = false
     }
-  }, [userId, range.start, range.end, valid, retry])
+  }, [userId, range.start, range.end, valid, retry, analyticsKey])
 
   useEffect(() => {
     if (!userId) return
     let active = true
-    setCalendarState('loading')
-    setCalendar([])
     const end = monthEnd(month) > today ? today : monthEnd(month)
     if (month > today) {
-      setCalendarState('ready')
       return
     }
     void supabase.rpc('study_analytics', { p_start: month, p_end: end }).then(({ data, error }) => {
       if (!active) return
-      if (error || !data) setCalendarState('error')
-      else {
-        setCalendar((data as unknown as Analytics).days)
-        setCalendarKey(`${userId}:${month}:${retry}`)
-        setCalendarState('ready')
-      }
+      setCalendarResult({
+        key: calendarKey,
+        status: error || !data ? 'error' : 'ready',
+        value: error || !data ? [] : (data as unknown as Analytics).days,
+      })
     })
     return () => {
       active = false
     }
-  }, [userId, month, today, retry])
+  }, [userId, month, today, retry, calendarKey])
 
   useEffect(() => {
     if (!userId || selected > today) return
     let active = true
-    setDetailState('loading')
-    setDetails([])
     void supabase
       .from('study_logs')
       .select('id, subject, content, duration_min, created_at')
       .gte('created_at', kstBoundary(selected))
       .lt('created_at', kstBoundary(addDays(selected, 1)))
       .order('created_at', { ascending: false })
-      .limit(100)
+      .order('id', { ascending: false })
+      .limit(DETAIL_PAGE_SIZE + 1)
       .then(({ data, error }) => {
         if (!active) return
-        if (error) setDetailState('error')
-        else {
-          setDetails(data ?? [])
-          setDetailKey(`${userId}:${selected}:${detailRetry}`)
-          setDetailState('ready')
-        }
+        const page = detailPage(data ?? [])
+        setDetailResult({
+          key: detailKey,
+          status: error ? 'error' : 'ready',
+          value: {
+            rows: page.rows,
+            hasMore: page.hasMore,
+            loadingMore: false,
+            moreError: false,
+          },
+        })
       })
     return () => {
       active = false
     }
-  }, [userId, selected, today, detailRetry])
+  }, [userId, selected, today, detailRetry, detailKey])
+
+  async function loadMoreDetails() {
+    if (detailState !== 'ready' || !detailResult.value.hasMore || detailResult.value.loadingMore)
+      return
+    const requestKey = detailKey
+    const last = detailResult.value.rows.at(-1)!
+    setDetailResult((prev) =>
+      prev.key === requestKey
+        ? { ...prev, value: { ...prev.value, loadingMore: true, moreError: false } }
+        : prev,
+    )
+    const { data, error } = await supabase
+      .from('study_logs')
+      .select('id, subject, content, duration_min, created_at')
+      .gte('created_at', kstBoundary(selected))
+      .lt('created_at', kstBoundary(addDays(selected, 1)))
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .or(cursorFilter({ createdAt: last.created_at, id: last.id }))
+      .limit(DETAIL_PAGE_SIZE + 1)
+    const page = detailPage(data ?? [])
+    setDetailResult((prev) =>
+      prev.key !== requestKey
+        ? prev
+        : {
+            ...prev,
+            value: {
+              rows: error
+                ? prev.value.rows
+                : mergePage(
+                    prev.value.rows.map((row) => ({ ...row, createdAt: row.created_at })),
+                    page.rows,
+                  ),
+              hasMore: error ? prev.value.hasMore : page.hasMore,
+              loadingMore: false,
+              moreError: !!error,
+            },
+          },
+    )
+  }
 
   const goalMinutes = goal.minutes ?? 0
-  const data =
-    valid && dataKey === `${userId}:${range.start}:${range.end}:${retry}` ? rawData : null
+  const data = valid && state === 'ready' ? analyticsResult.value : null
   const stats =
     data && goalMinutes && goal.status === 'ready' ? metrics(data, goalMinutes, today) : null
   const trendMax = Math.max(
@@ -149,8 +212,8 @@ export function AnalyticsPage() {
     ...(data?.days ?? []).map((day) => day.minutes),
     ...(data?.previousDays ?? []).map((day) => day.minutes),
   )
-  const currentCalendar = calendarKey === `${userId}:${month}:${retry}` ? calendar : []
-  const currentDetails = detailKey === `${userId}:${selected}:${detailRetry}` ? details : []
+  const currentCalendar = calendarState === 'ready' ? calendarResult.value : []
+  const currentDetails = detailState === 'ready' ? detailResult.value.rows : []
   const calendarMap = new Map(currentCalendar.map((day) => [day.date, day]))
   const offset = (parseDay(month)!.getUTCDay() + 6) % 7
   const last = Number(monthEnd(month).slice(-2))
@@ -283,11 +346,12 @@ export function AnalyticsPage() {
               ))}
             </section>
             <p className="text-xs text-ink-muted">
+              일평균은 조회 기간의 오늘을 포함한 {data.days.length}일로 총 시간을 나눈 값입니다.
               연속 학습은 하루 1분 이상 기록한 날짜가 이어진 횟수입니다. 오늘 기록이 없으면 어제까지
               유지합니다. 목표 달성률은 종료된 날짜와 오늘 목표를 이미 달성한 경우만 대상으로
-              계산합니다. 현재 목표 {goal.minutes}분을 기준으로 하며 과거 목표 이력은 반영하지
-              않습니다. 이전 기간: {data.previousStart} ~ {data.previousEnd} (
-              {time(data.previousMinutes)}).
+              계산합니다 ({stats.achieved}/{stats.eligibleCount}일). 현재 목표 {goal.minutes}분을
+              기준으로 하며 과거 목표 이력은 반영하지 않습니다. 이전 기간: {data.previousStart} ~{' '}
+              {data.previousEnd} ({time(data.previousMinutes)}).
             </p>
             {stats.total === 0 && <p className={card}>이 기간에는 학습 기록이 없습니다.</p>}
             <section className={card} aria-labelledby="trend-title">
@@ -460,7 +524,7 @@ export function AnalyticsPage() {
               </button>
             </div>
           )}
-          {calendarState === 'ready' && calendarKey === `${userId}:${month}:${retry}` && (
+          {calendarState === 'ready' && (
             <div className="mt-4 grid grid-cols-7 gap-1 text-center">
               {['월', '화', '수', '목', '금', '토', '일'].map((d) => (
                 <span key={d} className="text-xs text-ink-muted">
@@ -527,20 +591,17 @@ export function AnalyticsPage() {
               </button>
             </div>
           )}
-          {detailState === 'ready' && detailKey === `${userId}:${selected}:${detailRetry}` && (
+          {detailState === 'ready' && (
             <>
               <p className="mt-2 text-sm text-ink-muted">
-                총{' '}
-                {time(
-                  selectedSummary?.minutes ??
-                    currentDetails.reduce((s, d) => s + d.duration_min, 0),
-                )}{' '}
-                · 기록 {selectedSummary?.count ?? currentDetails.length}개 ·{' '}
+                {selectedSummary
+                  ? `총 ${time(selectedSummary.minutes)} · 전체 기록 ${selectedSummary.count}개`
+                  : '전체 합계 확인 중'}
+                {` · 현재 표시 ${currentDetails.length}개 · `}
                 {selected > today
                   ? '예정'
-                  : goal.minutes
-                    ? (selectedSummary?.minutes ??
-                        currentDetails.reduce((s, d) => s + d.duration_min, 0)) >= goal.minutes
+                  : goal.minutes && selectedSummary
+                    ? selectedSummary.minutes >= goal.minutes
                       ? '현재 목표 달성'
                       : selected === today
                         ? '목표 진행 중'
@@ -562,10 +623,20 @@ export function AnalyticsPage() {
                   ))}
                 </ul>
               )}
-              {currentDetails.length === 100 && (
-                <p className="mt-3 text-xs text-ink-muted">
-                  최근 100개 기록을 표시합니다. 전체 기록은 학습 기록 페이지에서 확인하세요.
+              {detailResult.value.moreError && (
+                <p role="alert" className="mt-3 text-sm text-wine-700">
+                  추가 기록을 불러오지 못했습니다. 다시 시도해 주세요.
                 </p>
+              )}
+              {detailResult.value.hasMore && (
+                <Button
+                  className="mt-3"
+                  variant="outline"
+                  disabled={detailResult.value.loadingMore}
+                  onClick={() => void loadMoreDetails()}
+                >
+                  {detailResult.value.loadingMore ? '불러오는 중…' : '기록 더 보기'}
+                </Button>
               )}
             </>
           )}
