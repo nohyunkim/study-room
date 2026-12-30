@@ -6,6 +6,7 @@ const TITLES: Record<string, string> = {
   '/login': '로그인',
   '/signup': '회원가입',
   '/logs': '학습 기록',
+  '/review': '퀴즈 복습 관리',
   '/account': '계정 관리',
   '/privacy': '개인정보 처리방침',
 }

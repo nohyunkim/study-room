@@ -22,6 +22,8 @@
     "test:ai:recovery": "node tests/integration/ai-recovery.mjs",
     "test:e2e": "node tests/e2e/core.mjs",
     "test:analytics:e2e": "node tests/e2e/analytics.mjs",
+    "test:quiz:review:db": "node tests/integration/quiz-review.mjs",
+    "test:quiz:review:e2e": "node tests/e2e/quiz-review.mjs",
     "test:e2e:metadata": "node tests/e2e/metadata.mjs",
     "test:account:e2e": "node tests/e2e/account-deletion.mjs",
     "test:db:fresh": "node scripts/verify-fresh-db.mjs",

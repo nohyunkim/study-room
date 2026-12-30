@@ -134,6 +134,109 @@ export type Database = {
         }
         Relationships: []
       }
+      quiz_attempts: {
+        Row: {
+          id: string
+          user_id: string
+          quiz_id: string
+          subject: string
+          mode: string
+          first_for_quiz: boolean
+          attempted_at: string
+          duration_seconds: number
+          total_questions: number
+          correct_count: number
+          wrong_count: number
+          accuracy: number
+          previous_correct_count: number | null
+          previous_total_questions: number | null
+          request_answers: Json
+          results: Json
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          user_id: string
+          quiz_id: string
+          subject: string
+          mode: string
+          first_for_quiz: boolean
+          attempted_at?: string
+          duration_seconds: number
+          total_questions: number
+          correct_count: number
+          accuracy: number
+          previous_correct_count?: number | null
+          previous_total_questions?: number | null
+          request_answers: Json
+          results: Json
+        }
+        Update: Partial<Database['public']['Tables']['quiz_attempts']['Insert']>
+        Relationships: [
+          {
+            foreignKeyName: 'quiz_attempts_quiz_id_user_id_fkey'
+            columns: ['quiz_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'quizzes'
+            referencedColumns: ['id', 'user_id']
+          },
+          {
+            foreignKeyName: 'quiz_attempts_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      quiz_review_items: {
+        Row: {
+          quiz_id: string
+          question_index: number
+          user_id: string
+          subject: string
+          wrong_count: number
+          last_choice_index: number
+          correct_streak: number
+          stage: number
+          due_date: string | null
+          completed_at: string | null
+          last_wrong_at: string
+          last_attempt_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          quiz_id: string
+          question_index: number
+          user_id: string
+          subject: string
+          wrong_count?: number
+          last_choice_index: number
+          correct_streak?: number
+          stage?: number
+          due_date?: string | null
+          completed_at?: string | null
+          last_wrong_at?: string
+          last_attempt_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['quiz_review_items']['Insert']>
+        Relationships: [
+          {
+            foreignKeyName: 'quiz_review_items_quiz_id_user_id_fkey'
+            columns: ['quiz_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'quizzes'
+            referencedColumns: ['id', 'user_id']
+          },
+          {
+            foreignKeyName: 'quiz_review_items_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       quizzes: {
         Row: {
           created_at: string
@@ -405,6 +508,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      submit_quiz_attempt: {
+        Args: {
+          p_attempt_id: string
+          p_quiz_id: string
+          p_mode: string
+          p_answers: Json
+          p_duration_seconds: number
+        }
+        Returns: Json
+      }
+      complete_quiz_review: {
+        Args: { p_quiz_id: string; p_question_index: number }
+        Returns: boolean
+      }
+      quiz_review_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       study_analytics: { Args: { p_start: string; p_end: string }; Returns: Json }
       complete_ai_quiz_request: {
         Args: { p_model: string; p_questions: Json; p_request_id: string; p_user_id: string }

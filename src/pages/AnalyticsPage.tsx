@@ -9,6 +9,7 @@ import { useDailyGoal } from '@/features/study-logs/dailyGoal'
 import { supabase } from '@/lib/supabase'
 import { formatMinutes } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
+import { fetchReviewSummary, type ReviewSummary } from '@/features/quiz/reviewApi'
 import { cursorFilter, mergePage, pageResult } from '@/features/study-logs/logPage'
 import {
   addDays,
@@ -87,6 +88,27 @@ export function AnalyticsPage() {
     value: { rows: [], hasMore: false, loadingMore: false, moreError: false },
   })
   const [detailRetry, setDetailRetry] = useState(0)
+  const [quizVersion, setQuizVersion] = useState(0)
+  const [quizResult, setQuizResult] = useState<{
+    key: string
+    status: 'ready' | 'error'
+    value: ReviewSummary | null
+  }>({ key: '', status: 'error', value: null })
+  const quizKey = `${userId}:${quizVersion}`
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    void fetchReviewSummary()
+      .then((value) => {
+        if (active) setQuizResult({ key: quizKey, status: 'ready', value })
+      })
+      .catch(() => {
+        if (active) setQuizResult({ key: quizKey, status: 'error', value: null })
+      })
+    return () => {
+      active = false
+    }
+  }, [userId, quizVersion, quizKey])
   const analyticsKey = `${userId}:${range.start}:${range.end}:${retry}`
   const calendarKey = `${userId}:${month}:${today}:${retry}`
   const detailKey = `${userId}:${selected}:${detailRetry}`
@@ -236,6 +258,39 @@ export function AnalyticsPage() {
             학습 기록 보기
           </Link>
         </header>
+
+        <section className={card} aria-label="퀴즈 성과">
+          <div className="flex flex-wrap justify-between gap-2">
+            <h2 className="font-bold">퀴즈 성과</h2>
+            <Link to="/review" className="text-sm font-semibold text-wine-700 underline">
+              오답노트·복습 관리
+            </Link>
+          </div>
+          {quizResult.key !== quizKey ? (
+            <p role="status" className="mt-2 text-sm">
+              퀴즈 성과를 불러오는 중…
+            </p>
+          ) : quizResult.status === 'error' ? (
+            <p role="alert" className="mt-2 text-sm">
+              퀴즈 성과를 불러오지 못했어요.{' '}
+              <button
+                className="text-wine-700 underline"
+                onClick={() => setQuizVersion((value) => value + 1)}
+              >
+                다시 시도
+              </button>
+            </p>
+          ) : (
+            <p className="mt-2 text-sm">
+              전체 풀이 {quizResult.value!.attempts}회 · 평균 정답률{' '}
+              {Math.round(quizResult.value!.averageAccuracy)}% · 복습할 문제{' '}
+              {quizResult.value!.today + quizResult.value!.overdue}개
+            </p>
+          )}
+          <p className="mt-1 text-xs text-ink-muted">
+            퀴즈 성과는 저장된 풀이 기준이며 위 학습 시간 집계에는 포함되지 않습니다.
+          </p>
+        </section>
 
         <section className={card} aria-label="조회 기간">
           <label htmlFor="analytics-period" className="mb-2 block text-sm font-semibold">
