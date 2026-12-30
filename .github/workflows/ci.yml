@@ -42,20 +42,18 @@ jobs:
           chrome_path=$(command -v google-chrome)
           test -x "$chrome_path"
           echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$chrome_path" >> "$GITHUB_ENV"
+      - name: Quiz review DB concurrency and security
+        timeout-minutes: 5
+        run: npm run test:quiz:review:db
       - name: Browser E2E
         timeout-minutes: 8
         run: npm run test:e2e
       - name: Analytics browser E2E
         timeout-minutes: 5
         run: npm run test:analytics:e2e
+      - name: Quiz review browser E2E
+        timeout-minutes: 5
+        run: npm run test:quiz:review:e2e
       - name: Account deletion browser E2E
         timeout-minutes: 5
         run: npm run test:account:e2e
-      - name: Save E2E failure evidence
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-failure-${{ github.run_id }}
-          path: test-results/e2e/
-          if-no-files-found: ignore
-          retention-days: 7

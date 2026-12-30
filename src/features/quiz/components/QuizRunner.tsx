@@ -1,25 +1,47 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Check, RotateCcw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
 import type { QuizQuestion } from '../quizApi'
+import type { AttemptAnswer, SavedAttempt } from '../reviewApi'
 
 /**
  * 한 문제씩 푼다. 보기를 고르면 바로 정답과 해설을 보여주고, 끝나면 점수와 전체 다시 보기를 보여준다.
  * 정답·오답은 색만으로 구분하지 않고 아이콘과 글자를 함께 쓴다. 키보드: 1~4로 고르기, Enter로 다음.
- * 푼 결과는 저장하지 않는다 (다시 풀기 가능).
+ * 각 다시 풀기는 별도의 제출 ID를 사용하고, 같은 제출의 재시도는 같은 ID를 재사용한다.
  */
 export function QuizRunner({
   questions,
+  questionIndices,
+  onSubmit,
   extraActions,
 }: {
   questions: QuizQuestion[]
+  questionIndices: number[]
+  onSubmit: (
+    attemptId: string,
+    answers: AttemptAnswer[],
+    durationSeconds: number,
+  ) => Promise<SavedAttempt>
   /** 결과 화면에 덧붙일 버튼 (새 문제 만들기 등) */
   extraActions?: ReactNode
 }) {
   const [answers, setAnswers] = useState<(number | null)[]>(() => questions.map(() => null))
   const [index, setIndex] = useState(0)
   const [finished, setFinished] = useState(false)
+  const [attemptId, setAttemptId] = useState(() => crypto.randomUUID())
+  const [save, setSave] = useState<{
+    status: 'idle' | 'saving' | 'error' | 'ready'
+    result?: SavedAttempt
+    message?: string
+  }>({ status: 'idle' })
+  const savingRef = useRef(false)
+  const startedAt = useRef(0)
+  useEffect(() => {
+    startedAt.current = Date.now()
+  }, [])
+  const durationRef = useRef<number | null>(null)
 
   const total = questions.length
   const current = questions[index]
@@ -29,17 +51,48 @@ export function QuizRunner({
 
   function pick(choice: number) {
     if (answered) return
+    if (!startedAt.current) startedAt.current = Date.now()
     setAnswers((prev) => prev.map((a, i) => (i === index ? choice : a)))
   }
   function next() {
     if (!answered) return
-    if (isLast) setFinished(true)
-    else setIndex((i) => i + 1)
+    if (isLast) {
+      setFinished(true)
+      void submit()
+    } else setIndex((i) => i + 1)
+  }
+  async function submit() {
+    if (savingRef.current) return
+    savingRef.current = true
+    durationRef.current ??= Math.min(
+      86400,
+      Math.max(0, Math.round((Date.now() - startedAt.current) / 1000)),
+    )
+    setSave({ status: 'saving' })
+    try {
+      const result = await onSubmit(
+        attemptId,
+        answers.map((choice, i) => ({ question_index: questionIndices[i], choice_index: choice! })),
+        durationRef.current,
+      )
+      setSave({ status: 'ready', result })
+    } catch (error) {
+      setSave({
+        status: 'error',
+        message: error instanceof Error ? error.message : '풀이 결과를 저장하지 못했어요.',
+      })
+    } finally {
+      savingRef.current = false
+    }
   }
   function restart() {
     setAnswers(questions.map(() => null))
     setIndex(0)
     setFinished(false)
+    setAttemptId(crypto.randomUUID())
+    setSave({ status: 'idle' })
+    startedAt.current = Date.now()
+    durationRef.current = null
   }
 
   // 키보드로 풀기
@@ -67,7 +120,7 @@ export function QuizRunner({
   }, [answered, index])
 
   if (finished) {
-    const score = questions.filter((q, i) => answers[i] === q.answer_index).length
+    const result = save.result
     return (
       <div className="flex flex-col gap-5">
         <section
@@ -78,19 +131,42 @@ export function QuizRunner({
             결과
           </h2>
           <p className="tabular mt-1 text-[40px] leading-tight font-bold tracking-[-0.03em] text-ink">
-            {total}문제 중 {score}개
+            {save.status === 'ready' && result
+              ? `${result.total}문제 중 ${result.score}개 · ${Math.round(result.accuracy)}%`
+              : save.status === 'saving'
+                ? '결과 저장 중…'
+                : '저장 확인 필요'}
           </p>
-          <p className="mt-1 text-[15px] text-ink-muted">
-            {score === total
-              ? '모두 맞혔어요. 기록한 내용을 잘 기억하고 있어요.'
-              : '틀린 문제의 해설을 한 번 더 읽어 보세요.'}
-          </p>
+          {save.status === 'ready' && result && (
+            <p className="mt-1 text-[15px] text-ink-muted">
+              {result.firstForQuiz ? '첫 풀이' : '반복 풀이'} ·{' '}
+              {result.previousCorrect === null
+                ? '이전 풀이 없음'
+                : `이전 풀이 ${result.previousCorrect}/${result.previousTotal}문제`}{' '}
+              · 틀린 문제 {result.total - result.score}개
+            </p>
+          )}
+          {save.status === 'error' && (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {save.message}
+            </p>
+          )}
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Button size="lg" variant="outline" className="h-10 px-4" onClick={restart}>
-              <RotateCcw />
-              다시 풀기
-            </Button>
-            {extraActions}
+            {save.status === 'error' && (
+              <Button onClick={() => void submit()}>저장 다시 시도</Button>
+            )}
+            {save.status === 'ready' && (
+              <>
+                <Button size="lg" variant="outline" className="h-10 px-4" onClick={restart}>
+                  <RotateCcw />
+                  다시 풀기
+                </Button>
+                <Button asChild variant="outline">
+                  <Link to="/review">오답노트 보기</Link>
+                </Button>
+                {extraActions}
+              </>
+            )}
           </div>
         </section>
 

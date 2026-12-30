@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Loader2, NotebookPen, PenLine, RotateCw, Sparkles } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { AppHeader } from '@/components/layout/AppHeader'
@@ -55,6 +55,9 @@ export function LogsPage() {
       />
 
       <main className="mx-auto flex max-w-[760px] flex-col gap-5 px-4 py-6 sm:px-8 sm:py-8">
+        <Link to="/review" className="self-start text-sm font-semibold text-wine-700 underline">
+          퀴즈 오답노트와 복습 관리
+        </Link>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em] text-ink">

@@ -1,5 +1,5 @@
 import { ArrowLeft, Loader2, RefreshCw, Sparkles } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { AppHeader } from '@/components/layout/AppHeader'
 import { Button } from '@/components/ui/button'
 import { signOut } from '@/features/auth/signOut'
@@ -7,6 +7,7 @@ import { useSession } from '@/features/auth/session'
 import { QuizRunner } from '@/features/quiz/components/QuizRunner'
 import { useQuiz, useQuizUsage } from '@/features/quiz/quizApi'
 import { useGenerateQuiz } from '@/features/quiz/useGenerateQuiz'
+import { submitAttempt } from '@/features/quiz/reviewApi'
 import { useMyRooms } from '@/features/rooms/useMyRooms'
 import { formatDay } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
@@ -14,16 +15,39 @@ import { useNow } from '@/lib/useNow'
 /** 퀴즈 풀기: 내 학습 기록으로 만든 문제를 한 문제씩 푼다 */
 export function QuizPage() {
   const { quizId } = useParams()
+  const [searchParams] = useSearchParams()
+  const reviewParam = searchParams.get('review')
+  const reviewMode = reviewParam !== null
   const navigate = useNavigate()
   const { session, nickname } = useSession()
   const userId = session?.user.id
   const myRooms = useMyRooms(userId)
   const state = useQuiz(quizId)
-  const quizUsage = useQuizUsage(userId)
+  const quizUsage = useQuizUsage(reviewMode ? undefined : userId)
   const generator = useGenerateQuiz(quizUsage.setUsage, quizUsage.reload)
   const now = useNow(60_000)
 
   const left = quizUsage.usage ? Math.max(quizUsage.usage.limit - quizUsage.usage.used, 0) : null
+  const requestedIndices =
+    reviewParam?.split(',').map((part) => (/^(0|[1-9][0-9]*)$/.test(part) ? Number(part) : -1)) ??
+    []
+  const validReview =
+    !reviewMode ||
+    (requestedIndices.length > 0 &&
+      requestedIndices.length <= 10 &&
+      requestedIndices.every(
+        (value) =>
+          Number.isInteger(value) &&
+          value >= 0 &&
+          value < (state.status === 'ready' ? state.quiz.questions.length : 10),
+      ) &&
+      new Set(requestedIndices).size === requestedIndices.length)
+  const questionIndices =
+    state.status === 'ready'
+      ? reviewMode
+        ? [...requestedIndices].sort((a, b) => a - b)
+        : state.quiz.questions.map((_, index) => index)
+      : []
 
   return (
     <div className="min-h-dvh">
@@ -85,7 +109,7 @@ export function QuizPage() {
                 {madeOn(formatDay(Date.parse(state.quiz.createdAt), now))} 만든 문제 ·{' '}
                 {state.quiz.questions.length}문제
               </p>
-              {quizUsage.status === 'error' && (
+              {!reviewMode && quizUsage.status === 'error' && (
                 <div
                   role="alert"
                   className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-destructive"
@@ -106,31 +130,49 @@ export function QuizPage() {
                 </div>
               )}
             </div>
-            <QuizRunner
-              key={state.quiz.id}
-              questions={state.quiz.questions}
-              extraActions={
-                <Button
-                  size="lg"
-                  className="h-10 px-4"
-                  disabled={generator.pendingLogId !== null || (!quizUsage.stale && left === 0)}
-                  onClick={() => generator.run(state.quiz.studyLogId)}
-                >
-                  {generator.pendingLogId ? (
-                    <Loader2 className="animate-spin" aria-hidden />
-                  ) : (
-                    <Sparkles />
-                  )}
-                  {generator.pendingLogId
-                    ? '새 문제를 만드는 중…'
-                    : left === null
-                      ? '새 문제 만들기'
-                      : quizUsage.stale
-                        ? `새 문제 만들기 (이전 기준 ${left}회)`
-                        : `새 문제 만들기 (오늘 ${left}회 남음)`}
-                </Button>
-              }
-            />
+            {!validReview ? (
+              <p role="alert" className="rounded-xl border border-line bg-surface p-5">
+                복습할 문제를 찾을 수 없어요. 오답노트에서 다시 선택해 주세요.
+              </p>
+            ) : (
+              <QuizRunner
+                key={`${userId}:${state.quiz.id}:${reviewParam ?? 'full'}`}
+                questions={questionIndices.map((index) => state.quiz.questions[index])}
+                questionIndices={questionIndices}
+                onSubmit={(attemptId, answers, durationSeconds) =>
+                  submitAttempt({
+                    attemptId,
+                    quizId: state.quiz.id,
+                    mode: reviewMode ? 'review' : 'full',
+                    answers,
+                    durationSeconds,
+                  })
+                }
+                extraActions={
+                  reviewMode ? undefined : (
+                    <Button
+                      size="lg"
+                      className="h-10 px-4"
+                      disabled={generator.pendingLogId !== null || (!quizUsage.stale && left === 0)}
+                      onClick={() => generator.run(state.quiz.studyLogId)}
+                    >
+                      {generator.pendingLogId ? (
+                        <Loader2 className="animate-spin" aria-hidden />
+                      ) : (
+                        <Sparkles />
+                      )}
+                      {generator.pendingLogId
+                        ? '새 문제를 만드는 중…'
+                        : left === null
+                          ? '새 문제 만들기'
+                          : quizUsage.stale
+                            ? `새 문제 만들기 (이전 기준 ${left}회)`
+                            : `새 문제 만들기 (오늘 ${left}회 남음)`}
+                    </Button>
+                  )
+                }
+              />
+            )}
           </>
         )}
       </main>
