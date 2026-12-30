@@ -40,7 +40,7 @@ grant update (plan_id) on public.study_logs to authenticated;
 create function public.save_study_plan(
   p_id uuid, p_request_id uuid, p_expected_updated_at timestamptz,
   p_title text, p_subject text, p_details text, p_planned_date date,
-  p_estimated_minutes int, p_priority smallint, p_completed boolean
+  p_estimated_minutes int, p_priority int, p_completed boolean
 ) returns public.study_plans
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -175,11 +175,11 @@ begin
 end;
 $$;
 
-revoke all on function public.save_study_plan(uuid,uuid,timestamptz,text,text,text,date,int,smallint,boolean) from public, anon, authenticated;
+revoke all on function public.save_study_plan(uuid,uuid,timestamptz,text,text,text,date,int,int,boolean) from public, anon, authenticated;
 revoke all on function public.delete_study_plan(uuid,timestamptz) from public, anon, authenticated;
 revoke all on function public.study_planner_days(date,date) from public, anon, authenticated;
 revoke all on function public.study_plan_item_minutes(uuid[]) from public, anon, authenticated;
-grant execute on function public.save_study_plan(uuid,uuid,timestamptz,text,text,text,date,int,smallint,boolean) to authenticated;
+grant execute on function public.save_study_plan(uuid,uuid,timestamptz,text,text,text,date,int,int,boolean) to authenticated;
 grant execute on function public.delete_study_plan(uuid,timestamptz) to authenticated;
 grant execute on function public.study_planner_days(date,date) to authenticated;
 grant execute on function public.study_plan_item_minutes(uuid[]) to authenticated;

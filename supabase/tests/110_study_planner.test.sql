@@ -13,8 +13,8 @@ grant execute on function tests.login(uuid) to authenticated;
 insert into auth.users(id,email,raw_user_meta_data,aud,role) values
  ('eeeeeeee-4444-4000-8000-000000000001','planner-a@test.dev','{"nickname":"Planner A"}','authenticated','authenticated'),
  ('eeeeeeee-4444-4000-8000-000000000002','planner-b@test.dev','{"nickname":"Planner B"}','authenticated','authenticated');
-select ok(has_function_privilege('authenticated','public.save_study_plan(uuid,uuid,timestamptz,text,text,text,date,int,smallint,boolean)','EXECUTE'),'authenticated may save');
-select ok(not has_function_privilege('anon','public.save_study_plan(uuid,uuid,timestamptz,text,text,text,date,int,smallint,boolean)','EXECUTE'),'anonymous may not save');
+select ok(has_function_privilege('authenticated','public.save_study_plan(uuid,uuid,timestamptz,text,text,text,date,int,int,boolean)','EXECUTE'),'authenticated may save');
+select ok(not has_function_privilege('anon','public.save_study_plan(uuid,uuid,timestamptz,text,text,text,date,int,int,boolean)','EXECUTE'),'anonymous may not save');
 select tests.login('eeeeeeee-4444-4000-8000-000000000001');
 select is((select id from public.save_study_plan('eeeeeeee-4444-4000-8000-000000000011','eeeeeeee-4444-4000-8000-000000000021',null,'Read chapter','Math',null,(now() at time zone 'Asia/Seoul')::date,30,2,false)),
   'eeeeeeee-4444-4000-8000-000000000011'::uuid,'create owns a plan');
