@@ -99,14 +99,14 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('quiz-review:' || v_uid::text || ':' || p_quiz_id::text, 0));
   select * into v_quiz from public.quizzes
     where id = p_quiz_id and user_id = v_uid for share;
-  if not found then raise exception 'QUIZ_NOT_FOUND' using errcode = 'P0002'; end if;
+  if not found then raise exception 'QUIZ_NOT_FOUND' using errcode = 'PT404'; end if;
   v_total := jsonb_array_length(v_quiz.questions);
   if p_mode = 'full' and jsonb_array_length(p_answers) <> v_total then
     raise exception 'INCOMPLETE_ATTEMPT' using errcode = '22023';
   end if;
   select subject into v_subject from public.study_logs
     where id = v_quiz.study_log_id and user_id = v_uid;
-  if v_subject is null then raise exception 'QUIZ_NOT_FOUND' using errcode = 'P0002'; end if;
+  if v_subject is null then raise exception 'QUIZ_NOT_FOUND' using errcode = 'PT404'; end if;
 
   for v_item in select value from jsonb_array_elements(p_answers) as e(value) loop
     if jsonb_typeof(v_item) <> 'object' or
@@ -126,7 +126,7 @@ begin
       select 1 from public.quiz_review_items
       where quiz_id = p_quiz_id and question_index = v_index and user_id = v_uid
     ) then
-      raise exception 'REVIEW_ITEM_NOT_FOUND' using errcode = 'P0002';
+      raise exception 'REVIEW_ITEM_NOT_FOUND' using errcode = 'PT404';
     end if;
     v_seen := array_append(v_seen, v_index);
   end loop;

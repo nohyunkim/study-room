@@ -47,7 +47,7 @@ export async function submitAttempt(input: {
   })
   if (error)
     throw new Error(
-      error.code === 'P0002'
+      error.code === 'PT404'
         ? '퀴즈 또는 복습 항목을 찾을 수 없어요.'
         : error.code === '23505'
           ? '제출 내용이 이전 요청과 다릅니다.'
