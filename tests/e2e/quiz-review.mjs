@@ -7,7 +7,6 @@ import {
   ensureAppServer,
   resolveChromiumExecutable,
   resolveLocalSupabaseConfig,
-  saveFailureScreenshot,
 } from './helpers.mjs'
 
 const config = resolveLocalSupabaseConfig()
@@ -80,9 +79,9 @@ try {
   await page.getByText('전체 풀이').waitFor()
   await page.getByText('1회', { exact: true }).first().waitFor()
   await page.screenshot({ path: path.join(shots, 'review-desktop-1440.png'), fullPage: true })
-  await page.getByLabel('복습 상태').selectOption('all')
+  await page.getByRole('combobox', { name: '복습 상태 필터' }).selectOption('all')
   await page.getByText('긴 문제:', { exact: false }).first().waitFor()
-  await page.getByLabel('과목').selectOption('수학')
+  await page.getByRole('combobox', { name: '과목 필터' }).selectOption('수학')
   await page.screenshot({ path: path.join(shots, 'review-note-desktop-1440.png'), fullPage: true })
   await page.getByRole('link', { name: '이 문제 다시 풀기' }).click()
   await page.getByText('문제 1 / 1').waitFor()
@@ -92,7 +91,7 @@ try {
   await page.getByText('반복 풀이').first().waitFor()
   await page.goto(`${app.baseUrl}/review`)
   await page.getByText('2회', { exact: true }).first().waitFor()
-  await page.getByLabel('복습 상태').selectOption('all')
+  await page.getByRole('combobox', { name: '복습 상태 필터' }).selectOption('all')
   await page.getByRole('button', { name: '복습 완료 처리' }).click()
   await page.getByText('복습 완료 · 오답 1회').waitFor()
   for (const width of [390, 320]) {
@@ -123,7 +122,8 @@ try {
     `PASS quiz review browser: saved result, retry, filters, status, empty/error, 1440/390/320; screenshots: ${shots}`,
   )
 } catch (error) {
-  if (page) await saveFailureScreenshot(page, 'quiz-review', fixtures.runId)
+  if (page)
+    await page.screenshot({ path: path.join(shots, 'failure.png'), fullPage: true }).catch(() => {})
   throw error
 } finally {
   await browser.close()

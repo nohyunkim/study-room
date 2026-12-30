@@ -241,6 +241,7 @@ export function ReviewPage() {
                 <label className="text-sm">
                   과목{' '}
                   <select
+                    aria-label="과목 필터"
                     className="ml-2 min-h-11 rounded-lg border border-line bg-background px-2"
                     value={subject}
                     onChange={(event) => {
@@ -259,6 +260,7 @@ export function ReviewPage() {
                 <label className="text-sm">
                   복습 상태{' '}
                   <select
+                    aria-label="복습 상태 필터"
                     className="ml-2 min-h-11 rounded-lg border border-line bg-background px-2"
                     value={filter}
                     onChange={(event) => {
