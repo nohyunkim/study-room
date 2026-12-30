@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,6 +12,9 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useSession } from '@/features/auth/session'
+import { fetchPlanChoices } from '@/features/planner/plannerApi'
+import { supabase } from '@/lib/supabase'
 import {
   createLog,
   LOG_LIMITS,
@@ -23,7 +26,12 @@ import {
 
 export type StudyLogTarget =
   /** 새 기록. 방 화면에서 쓰면 그 방이 붙고, 공부 시간은 타이머 집중 길이로 채운다 */
-  | { kind: 'create'; room?: { id: string; name: string }; defaultMinutes?: number }
+  | {
+      kind: 'create'
+      room?: { id: string; name: string }
+      defaultMinutes?: number
+      planId?: string
+    }
   | { kind: 'edit'; log: StudyLog }
 
 /** 학습 기록 쓰기·고치기 */
@@ -37,11 +45,13 @@ export function StudyLogDialog({
   onOpenChange: (open: boolean) => void
   onSaved: () => void
 }) {
+  const { session } = useSession()
   return (
     <Dialog open={target !== null} onOpenChange={onOpenChange}>
       <DialogContent className="gap-0 p-0 sm:max-w-[560px]">
         {target && (
           <LogForm
+            key={`${session?.user.id}:${target.kind}:${target.kind === 'edit' ? target.log.id : (target.planId ?? target.room?.id ?? '')}`}
             target={target}
             onSaved={() => {
               onSaved()
@@ -56,6 +66,8 @@ export function StudyLogDialog({
 
 function LogForm({ target, onSaved }: { target: StudyLogTarget; onSaved: () => void }) {
   const id = useId()
+  const { session } = useSession()
+  const userId = session?.user.id
   const initial =
     target.kind === 'edit'
       ? target.log
@@ -63,14 +75,55 @@ function LogForm({ target, onSaved }: { target: StudyLogTarget; onSaved: () => v
   const [subject, setSubject] = useState(initial.subject)
   const [content, setContent] = useState(initial.content)
   const [minutes, setMinutes] = useState(String(initial.durationMin))
+  const [planId, setPlanId] = useState(
+    target.kind === 'edit' ? (target.log.planId ?? '') : (target.planId ?? ''),
+  )
+  const [planSearch, setPlanSearch] = useState('')
+  const [planChoices, setPlanChoices] = useState<
+    { id: string; title: string; subject: string; planned_date: string }[]
+  >([])
+  const [planError, setPlanError] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const roomName = target.kind === 'edit' ? target.log.roomName : target.room?.name
 
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    void (async () => {
+      try {
+        const choices = await fetchPlanChoices(planSearch)
+        if (planId && !choices.some((choice) => choice.id === planId)) {
+          const { data, error: selectedError } = await supabase
+            .from('study_plans')
+            .select('id, title, subject, planned_date')
+            .eq('id', planId)
+            .maybeSingle()
+          if (selectedError) throw selectedError
+          if (data) choices.unshift(data)
+        }
+        if (active) {
+          setPlanChoices(choices)
+          setPlanError('')
+        }
+      } catch {
+        if (active) setPlanError('연결할 계획을 불러오지 못했어요.')
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [userId, planSearch, planId])
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    const input: StudyLogInput = { subject, content, durationMin: Number(minutes) }
+    const input: StudyLogInput = {
+      subject,
+      content,
+      durationMin: Number(minutes),
+      planId: planId || null,
+    }
     const invalid = validateLog(input)
     if (invalid) {
       setError(invalid)
@@ -151,6 +204,39 @@ function LogForm({ target, onSaved }: { target: StudyLogTarget; onSaved: () => v
               </span>
             </div>
           </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${id}-plan`} className="text-[14px] font-semibold text-ink">
+            관련 학습 계획 (선택)
+          </Label>
+          <Input
+            aria-label="연결할 계획 검색"
+            value={planSearch}
+            onChange={(event) => setPlanSearch(event.target.value)}
+            placeholder="계획 제목 검색"
+          />
+          <select
+            id={`${id}-plan`}
+            value={planId}
+            onChange={(event) => setPlanId(event.target.value)}
+            className="min-h-11 rounded-lg border border-line bg-surface px-3 text-sm"
+          >
+            <option value="">연결하지 않음</option>
+            {planChoices.map((plan) => (
+              <option key={plan.id} value={plan.id}>
+                {plan.planned_date} · {plan.subject} · {plan.title}
+              </option>
+            ))}
+          </select>
+          {planError && (
+            <p role="alert" className="text-sm text-destructive">
+              {planError}
+            </p>
+          )}
+          <p className="text-xs text-ink-muted">
+            계획과 연결해도 실제 학습 시간은 이 기록의 공부 시간으로만 계산해요.
+          </p>
         </div>
 
         <div className="flex flex-col gap-2">

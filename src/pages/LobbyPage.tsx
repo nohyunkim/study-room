@@ -11,8 +11,11 @@ import { RoomList } from '@/features/rooms/components/RoomList'
 import { MAX_ROOMS_PER_USER } from '@/features/rooms/inviteCode'
 import { useMyRooms } from '@/features/rooms/useMyRooms'
 import { useDailyGoal } from '@/features/study-logs/dailyGoal'
+import { fetchPlanDays } from '@/features/planner/plannerApi'
+import { kstToday } from '@/features/analytics/analytics'
 import { useTodayStudy } from '@/features/study-logs/studyLogs'
 import { formatMinutes } from '@/lib/format'
+import { useNow } from '@/lib/useNow'
 
 /** 로그인 후 첫 화면: 내 방 목록, 방 만들기, 초대 코드로 입장 */
 export function LobbyPage() {
@@ -22,6 +25,34 @@ export function LobbyPage() {
   const { status, rooms, reload } = useMyRooms(session?.user.id)
   const today = useTodayStudy(session?.user.id)
   const goal = useDailyGoal(session?.user.id)
+  const plannerToday = kstToday(new Date(useNow(60_000)))
+  const [planner, setPlanner] = useState<{
+    owner: string | undefined
+    total: number
+    completed: number
+    status: 'loading' | 'ready' | 'error'
+  }>({ owner: session?.user.id, total: 0, completed: 0, status: 'loading' })
+  useEffect(() => {
+    const owner = session?.user.id
+    if (!owner) return
+    let active = true
+    void fetchPlanDays(plannerToday, plannerToday)
+      .then((days) => {
+        if (active)
+          setPlanner({
+            owner,
+            total: days[0]?.total ?? 0,
+            completed: days[0]?.completed ?? 0,
+            status: 'ready',
+          })
+      })
+      .catch(() => {
+        if (active) setPlanner({ owner, total: 0, completed: 0, status: 'error' })
+      })
+    return () => {
+      active = false
+    }
+  }, [session?.user.id, plannerToday])
   // 다른 화면의 헤더에서 "방 만들기"를 누르고 왔으면 바로 연다.
   const [createOpen, setCreateOpen] = useState(
     () => (location.state as { openCreate?: boolean } | null)?.openCreate === true,
@@ -150,6 +181,23 @@ export function LobbyPage() {
           className="flex min-h-11 items-center justify-between rounded-xl border border-line bg-surface px-5 py-4 text-[14px] font-semibold text-wine-700 hover:underline"
         >
           학습 통계와 캘린더 보기 <ArrowRight className="size-4" aria-hidden />
+        </Link>
+
+        <Link
+          to="/planner"
+          className="flex min-h-11 items-center justify-between rounded-xl border border-line bg-surface px-5 py-4 text-[14px] font-semibold text-wine-700 hover:underline"
+        >
+          <span>
+            오늘의 할 일 ·{' '}
+            {planner.owner !== session?.user.id || planner.status === 'loading'
+              ? '불러오는 중…'
+              : planner.status === 'error'
+                ? '현황 확인 필요'
+                : planner.total === 0
+                  ? '계획 없음'
+                  : `${planner.completed}/${planner.total}개 완료`}
+          </span>
+          <ArrowRight className="size-4" aria-hidden />
         </Link>
 
         <section
