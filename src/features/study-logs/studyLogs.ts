@@ -16,6 +16,7 @@ export const LOG_LIMITS = {
 export type StudyLog = {
   id: string
   roomId: string | null
+  planId: string | null
   /** 방에서 나갔거나 방이 지워졌으면 null */
   roomName: string | null
   subject: string
@@ -24,13 +25,19 @@ export type StudyLog = {
   createdAt: string
 }
 
-export type StudyLogInput = { subject: string; content: string; durationMin: number }
+export type StudyLogInput = {
+  subject: string
+  content: string
+  durationMin: number
+  planId?: string | null
+}
 
-const SELECT = 'id, room_id, subject, content, duration_min, created_at, room:rooms(name)'
+const SELECT = 'id, room_id, plan_id, subject, content, duration_min, created_at, room:rooms(name)'
 
 type Row = {
   id: string
   room_id: string | null
+  plan_id: string | null
   subject: string
   content: string
   duration_min: number
@@ -42,6 +49,7 @@ function toLog(r: Row): StudyLog {
   return {
     id: r.id,
     roomId: r.room_id,
+    planId: r.plan_id,
     roomName: r.room?.name ?? null,
     subject: r.subject,
     content: r.content,
@@ -74,6 +82,7 @@ const saveFailed = (error: unknown) => (isNetworkError(error) ? NETWORK_MESSAGE 
 export async function createLog(input: StudyLogInput, roomId?: string) {
   const { error } = await supabase.from('study_logs').insert({
     room_id: roomId ?? null,
+    plan_id: input.planId ?? null,
     subject: input.subject.trim(),
     content: input.content.trim(),
     duration_min: input.durationMin,
@@ -91,6 +100,7 @@ export async function updateLog(id: string, input: StudyLogInput) {
         subject: input.subject.trim(),
         content: input.content.trim(),
         duration_min: input.durationMin,
+        ...(input.planId !== undefined ? { plan_id: input.planId } : {}),
       },
       { count: 'exact' },
     )

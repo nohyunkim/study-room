@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Loader2, NotebookPen, PenLine, RotateCw, Sparkles } from 'lucide-react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { AppHeader } from '@/components/layout/AppHeader'
@@ -21,11 +21,29 @@ import { useNow } from '@/lib/useNow'
 /** 내 학습 기록 전체: 날짜별 목록, 쓰기·고치기·지우기 */
 export function LogsPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { session, nickname } = useSession()
   const userId = session?.user.id
   const myRooms = useMyRooms(userId)
   const { logs, status, hasMore, loadingMore, loadMore, reload } = useStudyLogs(userId)
-  const [target, setTarget] = useState<StudyLogTarget | null>(null)
+  const [target, setTarget] = useState<{ owner: string; value: StudyLogTarget } | null>(null)
+  const linkState = location.state as { planId?: string; ownerId?: string } | null
+  const linkedPlan =
+    linkState &&
+    linkState.ownerId === userId &&
+    linkState.planId &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(linkState.planId)
+      ? linkState.planId
+      : null
+  const visibleTarget: StudyLogTarget | null =
+    target && target.owner === userId
+      ? target.value
+      : linkedPlan
+        ? { kind: 'create', planId: linkedPlan }
+        : null
+  const openTarget = (value: StudyLogTarget) => {
+    if (userId) setTarget({ owner: userId, value })
+  }
   const [deleting, setDeleting] = useState<StudyLog | null>(null)
   // "오늘·어제" 묶음이 자정을 넘기면 바뀌도록 가끔 갱신한다
   const now = useNow(60_000)
@@ -37,7 +55,7 @@ export function LogsPage() {
     : null
 
   const writeButton = (
-    <Button size="lg" className="h-10 px-4" onClick={() => setTarget({ kind: 'create' })}>
+    <Button size="lg" className="h-10 px-4" onClick={() => openTarget({ kind: 'create' })}>
       <PenLine />
       기록 쓰기
     </Button>
@@ -57,6 +75,9 @@ export function LogsPage() {
       <main className="mx-auto flex max-w-[760px] flex-col gap-5 px-4 py-6 sm:px-8 sm:py-8">
         <Link to="/review" className="self-start text-sm font-semibold text-wine-700 underline">
           퀴즈 오답노트와 복습 관리
+        </Link>
+        <Link to="/planner" className="self-start text-sm font-semibold text-wine-700 underline">
+          학습 계획 보기
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -151,7 +172,7 @@ export function LogsPage() {
             <StudyLogList
               logs={logs}
               now={now}
-              onEdit={(log) => setTarget({ kind: 'edit', log })}
+              onEdit={(log) => openTarget({ kind: 'edit', log })}
               onDelete={setDeleting}
               quiz={{
                 byLog: quizzes.byLog,
@@ -180,11 +201,17 @@ export function LogsPage() {
       </main>
 
       <StudyLogDialog
-        target={target}
-        onOpenChange={(open) => !open && setTarget(null)}
+        target={visibleTarget}
+        onOpenChange={(open) => {
+          if (!open) {
+            setTarget(null)
+            if (linkedPlan) navigate('/logs', { replace: true, state: null })
+          }
+        }}
         onSaved={() => {
-          toast.success(target?.kind === 'edit' ? '기록을 고쳤어요' : '기록을 남겼어요')
+          toast.success(visibleTarget?.kind === 'edit' ? '기록을 고쳤어요' : '기록을 남겼어요')
           reload()
+          if (linkedPlan) navigate('/logs', { replace: true, state: null })
         }}
       />
       {deleting && (

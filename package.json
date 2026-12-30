@@ -24,6 +24,8 @@
     "test:analytics:e2e": "node tests/e2e/analytics.mjs",
     "test:quiz:review:db": "node tests/integration/quiz-review.mjs",
     "test:quiz:review:e2e": "node tests/e2e/quiz-review.mjs",
+    "test:planner:db": "node tests/integration/study-planner.mjs",
+    "test:planner:e2e": "node tests/e2e/study-planner.mjs",
     "test:e2e:metadata": "node tests/e2e/metadata.mjs",
     "test:account:e2e": "node tests/e2e/account-deletion.mjs",
     "test:db:fresh": "node scripts/verify-fresh-db.mjs",

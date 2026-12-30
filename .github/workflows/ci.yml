@@ -45,6 +45,9 @@ jobs:
       - name: Quiz review DB concurrency and security
         timeout-minutes: 5
         run: npm run test:quiz:review:db
+      - name: Study planner DB concurrency and security
+        timeout-minutes: 5
+        run: npm run test:planner:db
       - name: Browser E2E
         timeout-minutes: 8
         run: npm run test:e2e
@@ -54,6 +57,9 @@ jobs:
       - name: Quiz review browser E2E
         timeout-minutes: 5
         run: npm run test:quiz:review:e2e
+      - name: Study planner browser E2E
+        timeout-minutes: 5
+        run: npm run test:planner:e2e
       - name: Account deletion browser E2E
         timeout-minutes: 5
         run: npm run test:account:e2e
