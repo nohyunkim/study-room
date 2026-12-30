@@ -463,6 +463,7 @@ export type Database = {
           created_at: string
           duration_min: number
           id: string
+          plan_id: string | null
           room_id: string | null
           subject: string
           user_id: string
@@ -473,6 +474,7 @@ export type Database = {
           created_at?: string
           duration_min: number
           id?: string
+          plan_id?: string | null
           room_id?: string | null
           subject: string
           user_id?: string
@@ -482,11 +484,19 @@ export type Database = {
           created_at?: string
           duration_min?: number
           id?: string
+          plan_id?: string | null
           room_id?: string | null
           subject?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: 'study_logs_plan_owner_fkey'
+            columns: ['plan_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'study_plans'
+            referencedColumns: ['id', 'user_id']
+          },
           {
             foreignKeyName: 'study_logs_room_id_fkey'
             columns: ['room_id']
@@ -503,11 +513,75 @@ export type Database = {
           },
         ]
       }
+      study_plans: {
+        Row: {
+          id: string
+          user_id: string
+          title: string
+          subject: string
+          details: string | null
+          planned_date: string
+          estimated_minutes: number | null
+          priority: number
+          is_completed: boolean
+          completed_at: string | null
+          created_at: string
+          updated_at: string
+          last_request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          user_id?: string
+          title: string
+          subject: string
+          details?: string | null
+          planned_date: string
+          estimated_minutes?: number | null
+          priority?: number
+          is_completed?: boolean
+          completed_at?: string | null
+          created_at?: string
+          updated_at?: string
+          last_request_id: string
+        }
+        Update: Partial<Database['public']['Tables']['study_plans']['Insert']>
+        Relationships: [
+          {
+            foreignKeyName: 'study_plans_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      save_study_plan: {
+        Args: {
+          p_id: string
+          p_request_id: string
+          p_expected_updated_at: string | null
+          p_title: string
+          p_subject: string
+          p_details: string | null
+          p_planned_date: string
+          p_estimated_minutes: number | null
+          p_priority: number
+          p_completed: boolean
+        }
+        Returns: Database['public']['Tables']['study_plans']['Row']
+      }
+      delete_study_plan: { Args: { p_id: string; p_expected_updated_at: string }; Returns: boolean }
+      study_planner_days: { Args: { p_start: string; p_end: string }; Returns: Json }
+      study_plan_item_minutes: {
+        Args: { p_ids: string[] }
+        Returns: { plan_id: string; minutes: number }[]
+      }
       submit_quiz_attempt: {
         Args: {
           p_attempt_id: string
