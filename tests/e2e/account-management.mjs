@@ -267,6 +267,28 @@ try {
     await page.waitForURL((url) => url.pathname === '/reset-password')
     await page.getByText(/복구 링크가 유효하지 않거나 만료/).waitFor()
   }
+
+  await login(page, other)
+  await page.goto(`${app.baseUrl}/account`)
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((value) => value.endsWith('-auth-token'))
+    if (!key) throw new Error('Auth storage key is missing')
+    const session = JSON.parse(localStorage.getItem(key))
+    session.expires_at = 1
+    localStorage.setItem(key, JSON.stringify(session))
+  })
+  await page.reload()
+  await page.getByRole('heading', { name: '내 계정' }).waitFor()
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((value) => value.endsWith('-auth-token'))
+    if (!key) throw new Error('Refreshed Auth storage key is missing')
+    const session = JSON.parse(localStorage.getItem(key))
+    session.expires_at = 1
+    session.refresh_token = 'invalid-refresh'
+    localStorage.setItem(key, JSON.stringify(session))
+  })
+  await page.reload()
+  await page.waitForURL(`${app.baseUrl}/login`)
   console.log('Account management browser + Mailpit recovery flow passed')
 } finally {
   await browser?.close()
