@@ -63,3 +63,6 @@ jobs:
       - name: Account deletion browser E2E
         timeout-minutes: 5
         run: npm run test:account:e2e
+      - name: Account settings and real recovery email E2E
+        timeout-minutes: 6
+        run: npm run test:account:management:e2e

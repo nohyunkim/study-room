@@ -93,5 +93,23 @@ export function useRoom(roomId: string | undefined) {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [reload])
 
+  useEffect(() => {
+    if (!roomId || state.status !== 'ready') return
+    const memberIds = new Set(state.room.members.map((member) => member.userId))
+    const channel = supabase
+      .channel(`room-profile:${roomId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'profiles' },
+        (change) => {
+          if (typeof change.new.id === 'string' && memberIds.has(change.new.id)) reload()
+        },
+      )
+      .subscribe()
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [roomId, state, reload])
+
   return { ...state, reload }
 }

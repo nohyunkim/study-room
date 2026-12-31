@@ -13,6 +13,8 @@ import { LobbyPage } from '@/pages/LobbyPage'
 import { LogsPage } from '@/pages/LogsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage'
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 
 const router = createBrowserRouter([
   {
@@ -71,6 +73,8 @@ const router = createBrowserRouter([
         ],
       },
       { path: '/privacy', element: <PrivacyPage /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/reset-password', element: <ResetPasswordPage /> },
       { id: 'not-found', path: '*', element: <NotFoundPage /> },
     ],
   },

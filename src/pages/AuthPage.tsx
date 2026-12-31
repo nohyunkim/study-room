@@ -215,6 +215,15 @@ function AuthForm({ mode }: { mode: Mode }) {
         </div>
       </Field>
 
+      {mode === 'login' && (
+        <Link
+          to="/forgot-password"
+          className="-mt-2 text-right text-[13px] text-wine-700 underline"
+        >
+          비밀번호를 잊으셨나요?
+        </Link>
+      )}
+
       {error && (
         <p
           id={errorId}

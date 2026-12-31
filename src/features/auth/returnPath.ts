@@ -2,7 +2,13 @@
 export function safeReturnPath(value: unknown): string | null {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return null
   if (value.includes('\\') || [...value].some((char) => char.charCodeAt(0) < 32)) return null
-  if (value === '/login' || value === '/signup') return null
+  if (
+    value === '/login' ||
+    value === '/signup' ||
+    value.startsWith('/forgot-password') ||
+    value.startsWith('/reset-password')
+  )
+    return null
   return value
 }
 
