@@ -155,6 +155,7 @@ try {
   // A recovery link for owner must be checked even when another account is signed in.
   await page.goto(`${app.baseUrl}/account`)
   await page.getByRole('button', { name: '로그아웃' }).click()
+  await page.waitForURL(`${app.baseUrl}/login`)
   await login(page, other)
   await page.goto(`${app.baseUrl}/reset-password`)
   await page.getByText(/복구 링크가 유효하지 않거나 만료/).waitFor()
