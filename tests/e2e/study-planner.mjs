@@ -154,6 +154,8 @@ try {
   )
   await page.getByRole('button', { name: /내 계정/ }).click()
   await page.getByRole('menuitem', { name: '로그아웃' }).click()
+  await page.waitForURL('**/login')
+  await page.locator('input[name="email"]').waitFor()
   await login(other)
   await page.getByText('계획 없음').first().waitFor()
   assert.equal(
