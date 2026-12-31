@@ -1,6 +1,6 @@
 /** Real browser + isolated Supabase Auth + Mailpit. Never print recovery URLs or credentials. */
 import assert from 'node:assert/strict'
-import { execSync } from 'node:child_process'
+import { execFileSync, execSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 import { chromium } from 'playwright-core'
 import { createFixtureManager, ensureAppServer, resolveChromiumExecutable } from './helpers.mjs'
@@ -50,6 +50,39 @@ async function recoveryLink(email) {
     await new Promise((resolve) => setTimeout(resolve, 250))
   }
   throw new Error('Mailpit did not receive the recovery email')
+}
+
+function ageRecoveryLinkInIsolatedCI(userId) {
+  assert.ok(process.env.CI, 'expiration mutation is restricted to a fresh CI runner')
+  assert.match(userId, /^[0-9a-f-]{36}$/i)
+  assert.ok(['localhost', '127.0.0.1'].includes(new URL(status.DB_URL).hostname))
+  const port = new URL(status.DB_URL).port
+  const containers = execFileSync(
+    'docker',
+    ['ps', '--filter', `publish=${port}`, '--format', '{{.ID}}'],
+    { encoding: 'utf8' },
+  )
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  assert.equal(containers.length, 1, 'exactly one isolated CI database must be selected')
+  execFileSync(
+    'docker',
+    [
+      'exec',
+      containers[0],
+      'psql',
+      '-U',
+      'postgres',
+      '-d',
+      'postgres',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-c',
+      `update auth.users set recovery_sent_at = now() - interval '2 hours' where id = '${userId}'`,
+    ],
+    { stdio: 'pipe' },
+  )
 }
 
 try {
@@ -146,7 +179,19 @@ try {
   )
 
   await page.goto(`${app.baseUrl}/forgot-password`)
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+      false,
+      `recovery request page must fit ${width}px`,
+    )
+  }
   await page.getByLabel('이메일').fill(owner.email)
+  await page.route('**/auth/v1/recover', (route) => route.abort())
+  await page.getByRole('button', { name: '복구 메일 요청' }).click()
+  await page.getByText(/서버에 연결할 수 없어요/).waitFor()
+  await page.unroute('**/auth/v1/recover')
   await page.getByRole('button', { name: '복구 메일 요청' }).click()
   await page.getByText(/계정이 있다면 복구 안내 메일/).waitFor()
   assert.equal(await page.getByRole('button', { name: '다시 요청하기' }).isDisabled(), true)
@@ -199,6 +244,29 @@ try {
   await page.getByText(/복구 링크가 유효하지 않거나 만료/).waitFor()
   await page.goto(`${app.baseUrl}/reset-password#access_token=invalid&type=recovery`)
   await page.getByText(/복구 링크가 유효하지 않거나 만료/).waitFor()
+
+  if (process.env.CI) {
+    const expired = await fixtures.createUser('account-expired', 'ExpiredUser')
+    const requestClient = createClient(apiUrl, config.anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    assert.ifError(
+      (
+        await requestClient.auth.resetPasswordForEmail(expired.email, {
+          redirectTo: `${app.baseUrl}/reset-password`,
+        })
+      ).error,
+    )
+    const expiredLink = await recoveryLink(expired.email)
+    ageRecoveryLinkInIsolatedCI(expired.id)
+    try {
+      await page.goto(expiredLink)
+    } catch {
+      throw new Error('Expired local Auth link navigation failed')
+    }
+    await page.waitForURL((url) => url.pathname === '/reset-password')
+    await page.getByText(/복구 링크가 유효하지 않거나 만료/).waitFor()
+  }
   console.log('Account management browser + Mailpit recovery flow passed')
 } finally {
   await browser?.close()

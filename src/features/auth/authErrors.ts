@@ -22,3 +22,21 @@ export function authErrorMessage(error: unknown) {
   }
   return '문제가 생겼어요. 잠시 후 다시 시도해 주세요.'
 }
+
+/** Account existence must not be inferred from recovery request responses. */
+export function recoveryRequestErrorMessage(error: unknown): string | null {
+  if (!isAuthError(error)) return '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
+  if (
+    error.status === 0 ||
+    (error.status !== undefined && error.status >= 500) ||
+    error.name === 'AuthRetryableFetchError'
+  )
+    return '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
+  if (
+    error.status === 429 ||
+    error.code === 'over_request_rate_limit' ||
+    error.code === 'over_email_send_rate_limit'
+  )
+    return '요청이 많아요. 잠시 후 다시 시도해 주세요.'
+  return null
+}

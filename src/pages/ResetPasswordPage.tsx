@@ -36,8 +36,11 @@ export function ResetPasswordPage() {
     setError(null)
     try {
       const active = await supabase.auth.getUser()
+      if (active.error) {
+        setError(authErrorMessage(active.error))
+        return
+      }
       if (
-        active.error ||
         active.data.user?.id !== session?.user.id ||
         !hasRecoveryProof(active.data.user.id, window.history.state)
       ) {

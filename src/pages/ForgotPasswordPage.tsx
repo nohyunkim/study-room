@@ -5,7 +5,7 @@ import { BrandMark } from '@/components/layout/AppHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { authErrorMessage } from '@/features/auth/authErrors'
+import { recoveryRequestErrorMessage } from '@/features/auth/authErrors'
 import { emailError } from '@/features/auth/accountValidation'
 import { supabase } from '@/lib/supabase'
 
@@ -38,8 +38,11 @@ export function ForgotPasswordPage() {
         redirectTo: `${window.location.origin}/reset-password`,
       })
       if (requestError) {
-        setError(authErrorMessage(requestError))
-        return
+        const message = recoveryRequestErrorMessage(requestError)
+        if (message) {
+          setError(message)
+          return
+        }
       }
       setCooldown(true)
       setSent(true)
