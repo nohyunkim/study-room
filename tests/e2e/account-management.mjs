@@ -188,10 +188,11 @@ try {
     )
   }
   await page.getByLabel('이메일').fill(owner.email)
-  await page.route('**/auth/v1/recover', (route) => route.abort())
+  const isRecoveryRequest = (url) => url.pathname === '/auth/v1/recover'
+  await page.route(isRecoveryRequest, (route) => route.abort())
   await page.getByRole('button', { name: '복구 메일 요청' }).click()
   await page.getByText(/서버에 연결할 수 없어요/).waitFor()
-  await page.unroute('**/auth/v1/recover')
+  await page.unroute(isRecoveryRequest)
   await page.getByRole('button', { name: '복구 메일 요청' }).click()
   await page.getByText(/계정이 있다면 복구 안내 메일/).waitFor()
   assert.equal(await page.getByRole('button', { name: '다시 요청하기' }).isDisabled(), true)
@@ -211,6 +212,14 @@ try {
   }
   await page.waitForURL((url) => url.pathname === '/reset-password')
   await page.getByLabel('새 비밀번호', { exact: true }).waitFor()
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+      false,
+      `reset page must fit ${width}px`,
+    )
+  }
   await page.reload()
   await page.getByLabel('새 비밀번호', { exact: true }).waitFor()
   await page.getByLabel('새 비밀번호', { exact: true }).fill('Recovered-password-456!')
