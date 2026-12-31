@@ -15,16 +15,58 @@ import {
 } from '@/components/ui/dialog'
 import { signOut } from '@/features/auth/signOut'
 import { useSession } from '@/features/auth/session'
+import { nicknameError } from '@/features/auth/accountValidation'
+import { PasswordChangeForm } from '@/features/auth/PasswordChangeForm'
+import { useDailyGoal } from '@/features/study-logs/dailyGoal'
+import { GoalDialog } from '@/features/study-logs/components/GoalDialog'
 import { supabase } from '@/lib/supabase'
 
 export function AccountPage() {
-  const { session, nickname } = useSession()
+  const { session, nickname, setNickname } = useSession()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [typedEmail, setTypedEmail] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const email = session?.user.email ?? ''
+  const userId = session?.user.id ?? ''
+  const goal = useDailyGoal(userId)
+  const [goalOpen, setGoalOpen] = useState(false)
+  const [draft, setDraft] = useState<string | null>(null)
+  const [profilePending, setProfilePending] = useState(false)
+  const [profileError, setProfileError] = useState<string | null>(null)
+  const [profileSuccess, setProfileSuccess] = useState(false)
+  const nicknameDraft = draft ?? nickname ?? ''
+
+  async function saveNickname(event: React.FormEvent) {
+    event.preventDefault()
+    if (profilePending) return
+    const value = nicknameDraft.trim()
+    const validation = nicknameError(value)
+    if (validation) {
+      setProfileError(validation)
+      return
+    }
+    setProfilePending(true)
+    setProfileError(null)
+    setProfileSuccess(false)
+    try {
+      const active = await supabase.auth.getUser()
+      if (active.error || active.data.user?.id !== userId) throw new Error('account-changed')
+      const { error: updateError, count } = await supabase
+        .from('profiles')
+        .update({ nickname: value }, { count: 'exact' })
+        .eq('id', userId)
+      if (updateError || count !== 1) throw new Error('save-failed')
+      setNickname(userId, value)
+      setDraft(null)
+      setProfileSuccess(true)
+    } catch {
+      setProfileError('닉네임을 저장하지 못했어요. 로그인 상태를 확인하고 다시 시도해 주세요.')
+    } finally {
+      setProfilePending(false)
+    }
+  }
 
   async function deleteAccount() {
     if (typedEmail !== email || !email) return
@@ -54,7 +96,83 @@ export function AccountPage() {
       <AppHeader rooms={[]} nickname={nickname} email={email} onSignOut={signOut} />
       <main className="mx-auto max-w-[720px] px-4 py-8 sm:px-8">
         <h1 className="text-[28px] font-bold text-ink">내 계정</h1>
-        <p className="mt-2 text-[14px] text-ink-muted">가입한 이메일: {email}</p>
+        <section className="mt-8 rounded-xl border border-line bg-surface p-5">
+          <h2 className="text-[18px] font-semibold text-ink">프로필 정보</h2>
+          <form onSubmit={saveNickname} className="mt-4 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="account-nickname">닉네임</Label>
+              <Input
+                id="account-nickname"
+                value={nicknameDraft}
+                onChange={(e) => {
+                  setDraft(e.target.value)
+                  setProfileSuccess(false)
+                }}
+                minLength={2}
+                maxLength={20}
+                disabled={profilePending || nickname === null}
+                required
+              />
+              <p className="text-xs text-ink-muted">2~20자. 문자, 숫자, 공백, _, -, . 사용 가능</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="account-email">가입 이메일</Label>
+              <Input id="account-email" type="email" value={email} readOnly aria-readonly="true" />
+            </div>
+            {profileError && (
+              <p role="alert" className="text-sm text-destructive">
+                {profileError}
+              </p>
+            )}
+            {profileSuccess && (
+              <p role="status" className="text-sm text-wine-700">
+                닉네임을 저장했어요.
+              </p>
+            )}
+            <Button
+              type="submit"
+              disabled={profilePending || !nickname || nicknameDraft.trim() === nickname}
+            >
+              {profilePending ? '저장 중…' : '변경사항 저장'}
+            </Button>
+          </form>
+          <p className="mt-3 text-xs text-ink-muted">
+            채팅은 현재 방 참여자의 이름을 우선 표시하고, 탈퇴한 작성자의 과거 메시지는 전송 당시
+            저장된 이름을 표시해요.
+          </p>
+        </section>
+        <section className="mt-5 rounded-xl border border-line bg-surface p-5">
+          <h2 className="text-[18px] font-semibold text-ink">하루 학습 목표</h2>
+          <p className="mt-2 text-sm text-ink-muted">
+            {goal.minutes === null ? '목표를 불러오는 중…' : `현재 목표 ${goal.minutes}분`}
+          </p>
+          <Button
+            className="mt-4"
+            variant="outline"
+            disabled={goal.minutes === null}
+            onClick={() => setGoalOpen(true)}
+          >
+            목표 변경
+          </Button>
+          {goal.minutes !== null && (
+            <GoalDialog
+              open={goalOpen}
+              onOpenChange={setGoalOpen}
+              minutes={goal.minutes}
+              onSave={goal.save}
+            />
+          )}
+        </section>
+        <section className="mt-5 rounded-xl border border-line bg-surface p-5">
+          <h2 className="text-[18px] font-semibold text-ink">계정 보안 · 비밀번호 변경</h2>
+          {userId && email && <PasswordChangeForm key={userId} userId={userId} email={email} />}
+        </section>
+        <section className="mt-5 rounded-xl border border-line bg-surface p-5">
+          <h2 className="text-[18px] font-semibold text-ink">로그아웃</h2>
+          <Button className="mt-4" variant="outline" onClick={() => void signOut()}>
+            로그아웃
+          </Button>
+        </section>
         <section className="mt-8 rounded-xl border border-line bg-surface p-5">
           <h2 className="text-[18px] font-semibold text-ink">회원 탈퇴</h2>
           <p className="mt-2 text-[14px] leading-relaxed text-ink-muted">

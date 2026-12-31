@@ -15,6 +15,9 @@ describe('login return path', () => {
     '/\\example.com',
     '/login',
     '/signup',
+    '/forgot-password',
+    '/reset-password',
+    '/reset-password?next=//evil.example',
     '/\nexample',
   ])('rejects unsafe or auth paths: %s', (path) => {
     expect(safeReturnPath(path)).toBeNull()

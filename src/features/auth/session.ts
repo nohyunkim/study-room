@@ -10,6 +10,8 @@ export type SessionState = {
   clearSignedOut: () => void
   /** profiles.nickname. 불러오기 전이면 null */
   nickname: string | null
+  setNickname: (userId: string, nickname: string) => void
+  recoveryVersion: number
 }
 
 export const SessionContext = createContext<SessionState | null>(null)
