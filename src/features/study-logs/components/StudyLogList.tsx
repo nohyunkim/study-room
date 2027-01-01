@@ -85,7 +85,9 @@ function LogItem({
     <li className="flex gap-3 px-5 py-4">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h3 className="text-[16px] font-semibold break-words text-ink">{log.subject}</h3>
+          <h3 className="min-w-0 max-w-full text-[16px] font-semibold [overflow-wrap:anywhere] text-ink">
+            {log.subject}
+          </h3>
           <p className="tabular flex flex-wrap items-center gap-x-2 text-[13px] text-ink-muted">
             <span>{formatClock(Date.parse(log.createdAt))}</span>
             <span aria-hidden>·</span>
