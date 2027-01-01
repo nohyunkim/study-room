@@ -401,7 +401,15 @@ export function LogsPage() {
         ) : logs.length === 0 ? (
           <div className="flex flex-col items-center rounded-xl border border-line bg-surface px-5 py-12 text-center">
             <NotebookPen className="size-8 text-wine-600" aria-hidden />
-            <p className="mt-3 text-[16px] font-semibold text-ink">검색 결과가 없어요</p>
+            <p className="mt-3 text-[16px] font-semibold text-ink">
+              {filters.query ||
+              filters.period !== 'all' ||
+              filters.subject ||
+              filters.quiz !== 'all' ||
+              filters.plan !== 'all'
+                ? '검색 결과가 없어요'
+                : '아직 남긴 기록이 없어요'}
+            </p>
             <p className="mt-1 mb-5 max-w-[38ch] text-[14px] text-ink-muted">
               조건에 맞는 기록이 없습니다. 검색어나 필터를 바꾸거나 새 기록을 남겨 보세요.
             </p>
