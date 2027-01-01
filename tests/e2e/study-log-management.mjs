@@ -151,7 +151,8 @@ try {
     )
   }
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.getByRole('button', { name: '로그아웃' }).click()
+  await page.getByRole('button', { name: /내 계정/ }).click()
+  await page.getByRole('menuitem', { name: '로그아웃' }).click()
   await login(other)
   await page.getByText('검색 결과 전체 1개').waitFor()
   assert.equal(await page.getByText('영어', { exact: true }).count(), 0)
