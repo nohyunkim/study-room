@@ -561,6 +561,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      study_log_search: {
+        Args: {
+          p_query?: string
+          p_start?: string | null
+          p_end?: string | null
+          p_subject?: string | null
+          p_quiz?: string
+          p_plan?: string
+          p_sort?: string
+          p_cursor_at?: string | null
+          p_cursor_minutes?: number | null
+          p_cursor_id?: string | null
+          p_limit?: number
+        }
+        Returns: Json
+      }
+      study_log_subjects: { Args: Record<PropertyKey, never>; Returns: string[] }
       save_study_plan: {
         Args: {
           p_id: string

@@ -22,6 +22,7 @@
     "test:ai:recovery": "node tests/integration/ai-recovery.mjs",
     "test:e2e": "node tests/e2e/core.mjs",
     "test:analytics:e2e": "node tests/e2e/analytics.mjs",
+    "test:logs:e2e": "node tests/e2e/study-log-management.mjs",
     "test:quiz:review:db": "node tests/integration/quiz-review.mjs",
     "test:quiz:review:e2e": "node tests/e2e/quiz-review.mjs",
     "test:planner:db": "node tests/integration/study-planner.mjs",
