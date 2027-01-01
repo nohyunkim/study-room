@@ -96,7 +96,7 @@ try {
   assert.equal(await page.getByText('비공개 과목').count(), 0)
   await page.getByRole('button', { name: /이전 기록 더 보기/ }).click()
   await page.getByText('현재 표시 34개').waitFor()
-  await page.getByLabel('기록 검색').fill('  English  ')
+  await page.getByRole('searchbox', { name: '기록 검색' }).fill('  English  ')
   await page.getByText('검색 결과 전체 1개').waitFor()
   await page.getByRole('button', { name: '검색 초기화' }).click()
   await page.getByText('검색 결과 전체 34개').waitFor()
@@ -122,7 +122,7 @@ try {
   await page.getByText('검색 결과 전체 34개').waitFor()
   await page.getByLabel('정렬').selectOption('oldest')
   await page.getByText('검색 결과 전체 34개').waitFor()
-  await page.getByLabel('기록 검색').fill('존재하지 않는 검색어')
+  await page.getByRole('searchbox', { name: '기록 검색' }).fill('존재하지 않는 검색어')
   await page.getByText('검색 결과가 없어요').waitFor()
   let fail = true
   await page.route('**/rest/v1/rpc/study_log_search', async (route) => {
@@ -139,8 +139,8 @@ try {
   fail = false
   await page.getByRole('button', { name: '다시 불러오기' }).click()
   await page.getByText('검색 결과 전체 34개').waitFor()
-  await page.getByLabel('기록 검색').fill('검색 대상 1')
-  await page.getByLabel('기록 검색').fill('English')
+  await page.getByRole('searchbox', { name: '기록 검색' }).fill('검색 대상 1')
+  await page.getByRole('searchbox', { name: '기록 검색' }).fill('English')
   await page.getByText('검색 결과 전체 1개').waitFor()
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
