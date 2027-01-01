@@ -164,10 +164,23 @@ try {
     await page.getByLabel('정렬').selectOption('shortest')
     await page.getByText('검색 결과 전체 1개').waitFor()
     await page.getByRole('heading', { name: '긴'.repeat(40) }).waitFor()
+    const overflow = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: innerWidth,
+      elements: [...document.querySelectorAll('body *')]
+        .filter((element) => element.getBoundingClientRect().right > innerWidth + 1)
+        .slice(0, 8)
+        .map((element) => ({
+          tag: element.tagName,
+          className: element.className?.toString().slice(0, 80),
+          text: element.textContent?.slice(0, 35),
+          right: Math.round(element.getBoundingClientRect().right),
+        })),
+    }))
     assert.equal(
-      await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+      overflow.documentWidth > width,
       false,
-      `overflow at ${width}`,
+      `overflow at ${width}: ${JSON.stringify(overflow)}`,
     )
   }
   await page.setViewportSize({ width: 1440, height: 900 })
