@@ -118,6 +118,14 @@ try {
   assert(csv.includes('"=SUM(1,2), ""English""\n두 번째 줄"') === false) // formula prefix required
   assert(csv.includes('"\'=SUM(1,2), ""English""\n두 번째 줄"'))
   assert(!csv.includes('비공개 과목'))
+  const allDownloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: '전체 기록 CSV' }).click()
+  const allDownload = await allDownloadPromise
+  const allCsv = await (await import('node:fs/promises')).readFile(await allDownload.path(), 'utf8')
+  assert(allCsv.startsWith('\uFEFF'))
+  assert(allCsv.includes('검색 대상 33'))
+  assert(allCsv.includes('복습 계획'))
+  assert(!allCsv.includes('비공개 과목'))
   await page.getByRole('button', { name: '필터 초기화' }).click()
   await page.getByText('검색 결과 전체 34개').waitFor()
   await page.getByLabel('정렬').selectOption('oldest')
@@ -144,6 +152,18 @@ try {
   await page.getByText('검색 결과 전체 1개').waitFor()
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
+    await page.getByRole('searchbox', { name: '기록 검색' }).focus()
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('type')), 'search')
+    await page.getByRole('button', { name: '필터 초기화' }).click()
+    await page.getByLabel('기간').selectOption('custom')
+    await page.getByLabel('시작일').fill('2027-01-02')
+    await page.getByLabel('종료일').fill('2027-01-02')
+    await page.getByLabel('과목').selectOption('긴'.repeat(40))
+    await page.getByLabel('AI 퀴즈').selectOption('no')
+    await page.getByLabel('학습 계획').selectOption('no')
+    await page.getByLabel('정렬').selectOption('shortest')
+    await page.getByText('검색 결과 전체 1개').waitFor()
+    await page.getByRole('heading', { name: '긴'.repeat(40) }).waitFor()
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
       false,
