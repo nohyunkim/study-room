@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Loader2, NotebookPen, PenLine, RotateCw, Sparkles } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -13,7 +13,18 @@ import {
   type StudyLogTarget,
 } from '@/features/study-logs/components/StudyLogDialog'
 import { StudyLogList } from '@/features/study-logs/components/StudyLogList'
-import { deleteLog, useStudyLogs, type StudyLog } from '@/features/study-logs/studyLogs'
+import { deleteLog, type StudyLog } from '@/features/study-logs/studyLogs'
+import {
+  collectExport,
+  downloadCsv,
+  EMPTY_FILTERS,
+  EXPORT_MAX,
+  normalizeQuery,
+  useManagedLogs,
+  type LogFilters,
+} from '@/features/study-logs/logManagement'
+import { supabase } from '@/lib/supabase'
+import { formatMinutes } from '@/lib/format'
 import { useMyQuizzes, useQuizUsage } from '@/features/quiz/quizApi'
 import { useGenerateQuiz } from '@/features/quiz/useGenerateQuiz'
 import { useNow } from '@/lib/useNow'
@@ -25,7 +36,64 @@ export function LogsPage() {
   const { session, nickname } = useSession()
   const userId = session?.user.id
   const myRooms = useMyRooms(userId)
-  const { logs, status, hasMore, loadingMore, loadMore, reload } = useStudyLogs(userId)
+  const [filters, setFilters] = useState<LogFilters>(EMPTY_FILTERS)
+  const [searchInput, setSearchInput] = useState('')
+  const [subjects, setSubjects] = useState<string[]>([])
+  const [subjectVersion, setSubjectVersion] = useState(0)
+  const [exporting, setExporting] = useState<'filtered' | 'all' | null>(null)
+  const [exportCount, setExportCount] = useState(0)
+  const exportController = useRef<AbortController | null>(null)
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setFilters((prev) => ({ ...prev, query: normalizeQuery(searchInput) })),
+      300,
+    )
+    return () => window.clearTimeout(timer)
+  }, [searchInput])
+  useEffect(() => {
+    let active = true
+    setSubjects([])
+    if (userId)
+      void supabase.rpc('study_log_subjects').then(({ data }) => {
+        if (active && data) setSubjects(data)
+      })
+    return () => {
+      active = false
+    }
+  }, [userId, subjectVersion])
+  useEffect(() => () => exportController.current?.abort(), [userId])
+  const { logs, count, minutes, status, hasMore, loadingMore, loadMore, reload } = useManagedLogs(
+    userId,
+    filters,
+  )
+  const refresh = () => {
+    reload()
+    setSubjectVersion((v) => v + 1)
+  }
+  const changeFilter = <K extends keyof LogFilters>(key: K, value: LogFilters[K]) =>
+    setFilters((prev) => ({ ...prev, [key]: value }))
+  const exportLogs = async (scope: 'filtered' | 'all') => {
+    if (exporting) return
+    const controller = new AbortController()
+    exportController.current = controller
+    setExporting(scope)
+    setExportCount(0)
+    try {
+      const rows = await collectExport(
+        scope === 'all' ? EMPTY_FILTERS : filters,
+        controller.signal,
+        setExportCount,
+      )
+      if (!controller.signal.aborted) downloadCsv(rows, scope)
+    } catch (error) {
+      toast.error((error as Error).message)
+    } finally {
+      if (exportController.current === controller) {
+        exportController.current = null
+        setExporting(null)
+      }
+    }
+  }
   const [target, setTarget] = useState<{ owner: string; value: StudyLogTarget } | null>(null)
   const linkState = location.state as { planId?: string; ownerId?: string } | null
   const linkedPlan =
@@ -125,6 +193,179 @@ export function LogsPage() {
           {logs.length > 0 && writeButton}
         </div>
 
+        <section
+          aria-label="학습 기록 검색 및 필터"
+          className="min-w-0 space-y-3 rounded-xl border border-line bg-surface p-4"
+        >
+          <div className="flex min-w-0 gap-2">
+            <label className="min-w-0 flex-1 text-sm font-semibold text-ink">
+              기록 검색
+              <input
+                type="search"
+                value={searchInput}
+                maxLength={100}
+                placeholder="과목 또는 기록 내용"
+                onChange={(event) => setSearchInput(event.target.value)}
+                className="mt-1 h-10 w-full min-w-0 rounded-md border border-line bg-white px-3 font-normal focus-visible:outline-2 focus-visible:outline-wine-700"
+              />
+            </label>
+            {searchInput && (
+              <Button
+                variant="outline"
+                className="mt-6 h-10"
+                onClick={() => {
+                  setSearchInput('')
+                  changeFilter('query', '')
+                }}
+              >
+                검색 초기화
+              </Button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <label className="min-w-0 text-sm text-ink">
+              기간
+              <select
+                value={filters.period}
+                onChange={(event) =>
+                  changeFilter('period', event.target.value as LogFilters['period'])
+                }
+                className="mt-1 h-10 w-full min-w-0 rounded-md border border-line bg-white px-2 focus-visible:outline-2 focus-visible:outline-wine-700"
+              >
+                <option value="all">전체 기간</option>
+                <option value="today">오늘</option>
+                <option value="7days">최근 7일</option>
+                <option value="30days">최근 30일</option>
+                <option value="month">이번 달</option>
+                <option value="custom">직접 선택</option>
+              </select>
+            </label>
+            <label className="min-w-0 text-sm text-ink">
+              과목
+              <select
+                value={filters.subject}
+                onChange={(event) => changeFilter('subject', event.target.value)}
+                className="mt-1 h-10 w-full min-w-0 rounded-md border border-line bg-white px-2 focus-visible:outline-2 focus-visible:outline-wine-700"
+              >
+                <option value="">전체 과목</option>
+                {subjects.map((subject) => (
+                  <option key={subject} value={subject}>
+                    {subject}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="min-w-0 text-sm text-ink">
+              AI 퀴즈
+              <select
+                value={filters.quiz}
+                onChange={(event) => changeFilter('quiz', event.target.value as LogFilters['quiz'])}
+                className="mt-1 h-10 w-full min-w-0 rounded-md border border-line bg-white px-2 focus-visible:outline-2 focus-visible:outline-wine-700"
+              >
+                <option value="all">전체</option>
+                <option value="yes">퀴즈 생성됨</option>
+                <option value="no">퀴즈 없음</option>
+              </select>
+            </label>
+            <label className="min-w-0 text-sm text-ink">
+              학습 계획
+              <select
+                value={filters.plan}
+                onChange={(event) => changeFilter('plan', event.target.value as LogFilters['plan'])}
+                className="mt-1 h-10 w-full min-w-0 rounded-md border border-line bg-white px-2 focus-visible:outline-2 focus-visible:outline-wine-700"
+              >
+                <option value="all">전체</option>
+                <option value="yes">계획 연결됨</option>
+                <option value="no">계획 연결되지 않음</option>
+              </select>
+            </label>
+            <label className="min-w-0 text-sm text-ink">
+              정렬
+              <select
+                value={filters.sort}
+                onChange={(event) => changeFilter('sort', event.target.value as LogFilters['sort'])}
+                className="mt-1 h-10 w-full min-w-0 rounded-md border border-line bg-white px-2 focus-visible:outline-2 focus-visible:outline-wine-700"
+              >
+                <option value="newest">최신 기록순</option>
+                <option value="oldest">오래된 기록순</option>
+                <option value="longest">학습 시간 긴 순</option>
+                <option value="shortest">학습 시간 짧은 순</option>
+              </select>
+            </label>
+          </div>
+          {filters.period === 'custom' && (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="min-w-0 text-sm text-ink">
+                시작일
+                <input
+                  type="date"
+                  value={filters.start}
+                  onChange={(event) => changeFilter('start', event.target.value)}
+                  className="mt-1 h-10 w-full min-w-0 rounded-md border border-line bg-white px-1"
+                />
+              </label>
+              <label className="min-w-0 text-sm text-ink">
+                종료일
+                <input
+                  type="date"
+                  value={filters.end}
+                  onChange={(event) => changeFilter('end', event.target.value)}
+                  className="mt-1 h-10 w-full min-w-0 rounded-md border border-line bg-white px-1"
+                />
+              </label>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSearchInput('')
+                setFilters(EMPTY_FILTERS)
+              }}
+            >
+              필터 초기화
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={exporting !== null || status !== 'ready'}
+              onClick={() => void exportLogs('filtered')}
+            >
+              검색 결과 CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={exporting !== null}
+              onClick={() => void exportLogs('all')}
+            >
+              전체 기록 CSV
+            </Button>
+            {exporting && (
+              <Button variant="outline" size="sm" onClick={() => exportController.current?.abort()}>
+                다운로드 취소
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-ink-muted">
+            CSV는 최대 {EXPORT_MAX.toLocaleString()}개까지 다운로드합니다. 다운로드 중 다른 탭에서
+            기록을 수정하면 서로 다른 시점의 내용이 섞일 수 있습니다.
+          </p>
+          {exporting && (
+            <p role="status" className="text-sm text-ink">
+              {exportCount.toLocaleString()}개 조회 중…
+            </p>
+          )}
+        </section>
+
+        {status === 'ready' && (
+          <p role="status" className="text-sm text-ink">
+            검색 결과 전체 {count?.toLocaleString()}개 · 학습 시간 {formatMinutes(minutes ?? 0)} ·
+            현재 표시 {logs.length}개
+          </p>
+        )}
+
         {status === 'error' && logs.length > 0 && (
           <div
             role="alert"
@@ -160,10 +401,17 @@ export function LogsPage() {
         ) : logs.length === 0 ? (
           <div className="flex flex-col items-center rounded-xl border border-line bg-surface px-5 py-12 text-center">
             <NotebookPen className="size-8 text-wine-600" aria-hidden />
-            <p className="mt-3 text-[16px] font-semibold text-ink">아직 남긴 기록이 없어요</p>
+            <p className="mt-3 text-[16px] font-semibold text-ink">
+              {filters.query ||
+              filters.period !== 'all' ||
+              filters.subject ||
+              filters.quiz !== 'all' ||
+              filters.plan !== 'all'
+                ? '검색 결과가 없어요'
+                : '아직 남긴 기록이 없어요'}
+            </p>
             <p className="mt-1 mb-5 max-w-[38ch] text-[14px] text-ink-muted">
-              오늘 공부한 개념이나 헷갈린 부분을 적어 보세요. 방에서 집중 시간을 마친 뒤 써도
-              좋아요.
+              조건에 맞는 기록이 없습니다. 검색어나 필터를 바꾸거나 새 기록을 남겨 보세요.
             </p>
             {writeButton}
           </div>
@@ -210,7 +458,7 @@ export function LogsPage() {
         }}
         onSaved={() => {
           toast.success(visibleTarget?.kind === 'edit' ? '기록을 고쳤어요' : '기록을 남겼어요')
-          reload()
+          refresh()
           if (linkedPlan) navigate('/logs', { replace: true, state: null })
         }}
       />
@@ -228,7 +476,7 @@ export function LogsPage() {
             const error = await deleteLog(deleting.id)
             if (error) return error
             toast.success('기록을 지웠어요')
-            reload()
+            refresh()
             quizzes.reload()
           }}
         />

@@ -237,14 +237,14 @@ try {
   await pageA.getByLabel('공부 시간').fill('40')
   await pageA.getByLabel(/내용|공부한 내용/).fill('초기 작성 내용입니다.')
   await pageA.getByRole('button', { name: '기록 남기기' }).click()
-  await pageA.getByText('초기과목').waitFor({ timeout: 10000 })
+  await pageA.getByRole('heading', { name: '초기과목', exact: true }).waitFor({ timeout: 10000 })
 
   // 수정
   await pageA.getByRole('button', { name: '초기과목 기록 메뉴' }).click()
   await pageA.getByRole('menuitem', { name: '고치기' }).click()
   await pageA.getByLabel('과목·주제').fill('수정과목')
   await pageA.getByRole('button', { name: '저장' }).click()
-  await pageA.getByText('수정과목').waitFor({ timeout: 10000 })
+  await pageA.getByRole('heading', { name: '수정과목', exact: true }).waitFor({ timeout: 10000 })
 
   // 삭제
   await pageA.getByRole('button', { name: '수정과목 기록 메뉴' }).click()

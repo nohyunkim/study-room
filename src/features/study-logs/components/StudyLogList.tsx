@@ -40,12 +40,12 @@ export function StudyLogList({
   const days = groupByDay(logs)
   return (
     <div className="flex flex-col gap-6">
-      {days.map((day) => {
+      {days.map((day, index) => {
         const first = Date.parse(day.logs[0].createdAt)
         const total = day.logs.reduce((sum, l) => sum + l.durationMin, 0)
-        const titleId = `day-${day.key}`
+        const titleId = `day-${day.key}-${index}`
         return (
-          <section key={day.key} aria-labelledby={titleId}>
+          <section key={titleId} aria-labelledby={titleId}>
             <header className="mb-2 flex items-baseline justify-between px-1">
               <h2 id={titleId} className="text-[16px] font-bold text-ink">
                 {formatDay(first, now)}
@@ -85,7 +85,9 @@ function LogItem({
     <li className="flex gap-3 px-5 py-4">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h3 className="text-[16px] font-semibold break-words text-ink">{log.subject}</h3>
+          <h3 className="min-w-0 max-w-full text-[16px] font-semibold [overflow-wrap:anywhere] text-ink">
+            {log.subject}
+          </h3>
           <p className="tabular flex flex-wrap items-center gap-x-2 text-[13px] text-ink-muted">
             <span>{formatClock(Date.parse(log.createdAt))}</span>
             <span aria-hidden>·</span>

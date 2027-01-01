@@ -54,6 +54,9 @@ jobs:
       - name: Analytics browser E2E
         timeout-minutes: 5
         run: npm run test:analytics:e2e
+      - name: Study log management browser E2E
+        timeout-minutes: 5
+        run: npm run test:logs:e2e
       - name: Quiz review browser E2E
         timeout-minutes: 5
         run: npm run test:quiz:review:e2e
